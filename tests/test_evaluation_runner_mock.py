@@ -83,7 +83,7 @@ def test_runner_selects_correct_randomized_comparison(
         [
             "run_evaluation.py",
             "--csv",
-            str(temporary_csv)
+            str(single_case_csv)
         ]
     )
 
