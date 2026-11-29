@@ -396,6 +396,43 @@ def test_parse_strict_validation_invalid():
         parse_strict_validation("maybe")
 
 
+def test_multiple_randomized_comparisons_selects_matching_evidence():
+    comparisons = [
+        {
+            "role": "RANDOMIZED",
+            "sections": {
+                "abstract": [100],
+                "results": [90]
+            },
+            "result": "POTENTIAL_DISCREPANCY"
+        },
+        {
+            "role": "RANDOMIZED",
+            "sections": {
+                "abstract": [150],
+                "methods": [150],
+                "results": [150]
+            },
+            "result": "CONSISTENT"
+        }
+    ]
+
+    expected_sections = {
+        "abstract": [150],
+        "methods": [150],
+        "results": [150]
+    }
+
+    result = validate_randomized_evidence(
+        comparisons,
+        expected_sections,
+        "CONSISTENT",
+        strict=True
+    )
+
+    assert result is True
+
+
 
 
 
