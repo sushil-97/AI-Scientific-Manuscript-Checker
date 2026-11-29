@@ -93,10 +93,16 @@ def test_runner_accepts_valid_temporary_csv(tmp_path):
 
     # Verify the evaluation summary
     
-    assert "Total Evaluated: 10" in result.stdout
-    assert "Passed: 10" in result.stdout
+    
+    with temporary_csv.open("r", encoding="utf-8", newline="") as file:
+        expected_total = len(list(csv.DictReader(file)))
+    
+    assert expected_total > 0
+    assert f"Total Evaluated: {expected_total}" in result.stdout
+    assert f"Passed: {expected_total}" in result.stdout
     assert "Failed: 0" in result.stdout
     assert "Pass Rate: 100.00%" in result.stdout
+
 
 
 def test_runner_reports_correct_eval_002_result(tmp_path):
