@@ -7,10 +7,13 @@ sys.path.insert(0, str(PROJECT_ROOT))
 
 from manuscript_checker import analyze_manuscript
 
+
 from evaluation.validators import (
     validate_randomized_evidence,
     parse_strict_validation,
+    matches_expected_sections,
 )
+
 import csv
 
 
@@ -171,19 +174,22 @@ for case in cases:
             )
 
 
-    
             
             if not evidence_matches:
-                classification_matches = any(
-                    comparison.get("role") == "RANDOMIZED"
-                    and comparison.get("result") == expected
+                sections_match = any(
+                    matches_expected_sections(
+                        comparison,
+                        expected_sections,
+                        strict=strict_mode
+                    )
                     for comparison in randomized_comparisons
                 )
             
-                if classification_matches:
-                    actual = "EVIDENCE_MISMATCH"
-                else:
+                if sections_match:
                     actual = "CLASSIFICATION_MISMATCH"
+                else:
+                    actual = "EVIDENCE_MISMATCH"
+
 
 
 
