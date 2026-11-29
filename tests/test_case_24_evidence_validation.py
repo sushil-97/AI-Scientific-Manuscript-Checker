@@ -1,11 +1,14 @@
 import pytest
 
 
+
 from evaluation.validators import (
     validate_randomized_evidence,
     parse_strict_validation,
     matches_expected_sections,
+    classify_randomized_mismatch,
 )
+
 
 
 def test_correct_randomized_evidence():
@@ -525,4 +528,41 @@ def test_matches_expected_sections_incorrect_counts():
 
     assert result is False
 
+
+def test_classify_mismatch_with_multiple_comparisons():
+    comparisons = [
+        {
+            "role": "RANDOMIZED",
+            "sections": {
+                "abstract": [150],
+                "methods": [150],
+                "results": [142]
+            },
+            "result": "POTENTIAL_DISCREPANCY"
+        },
+        {
+            "role": "RANDOMIZED",
+            "sections": {
+                "abstract": [80],
+                "methods": [80],
+                "results": [80]
+            },
+            "result": "CONSISTENT"
+        }
+    ]
+
+    expected_sections = {
+        "abstract": [150],
+        "methods": [150],
+        "results": [142]
+    }
+
+    result = classify_randomized_mismatch(
+        comparisons,
+        expected_sections,
+        "CONSISTENT",
+        strict=True
+    )
+
+    assert result == "CLASSIFICATION_MISMATCH"
 
