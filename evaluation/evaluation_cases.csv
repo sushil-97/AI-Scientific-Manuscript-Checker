@@ -10,4 +10,6 @@ EVAL_008,Written and numeric randomized counts are consistent,randomized_consist
 EVAL_009,Written and numeric randomized counts differ,randomized_consistency,POTENTIAL_DISCREPANCY,,,,50,50,45,True
 EVAL_010,Compound written and numeric randomized counts are consistent,randomized_consistency,CONSISTENT,,,,52,52,52,True
 EVAL_011,Previous study discrepancy alongside consistent current study,randomized_consistency,CONSISTENT,,,,80,80,80,True
+EVAL_012,Previous study consistency alongside current study discrepancy,randomized_consistency,POTENTIAL_DISCREPANCY,,,,120,120,110,True
+
 
