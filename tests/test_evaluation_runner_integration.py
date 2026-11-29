@@ -302,3 +302,46 @@ def test_runner_detects_incorrect_expected_evidence(tmp_path):
     assert "Failed: 1" in result.stdout
 
 
+def test_runner_reports_correct_eval_011_result(tmp_path):
+    project_root = Path(__file__).resolve().parents[1]
+
+    original_csv = (
+        project_root / "evaluation" / "evaluation_cases.csv"
+    )
+
+    temporary_csv = tmp_path / "evaluation_cases.csv"
+    temporary_csv.write_bytes(original_csv.read_bytes())
+
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "evaluation.run_evaluation",
+            "--csv",
+            str(temporary_csv)
+        ],
+        cwd=project_root,
+        capture_output=True,
+        text=True
+    )
+
+    assert result.returncode == 0, result.stdout + result.stderr
+
+    matching_lines = [
+        line.strip()
+        for line in result.stdout.splitlines()
+        if line.strip().startswith("EVAL_011 ")
+        and "|" not in line
+    ]
+
+    assert len(matching_lines) == 1
+
+    columns = matching_lines[0].split()
+
+    assert columns == [
+        "EVAL_011",
+        "CONSISTENT",
+        "CONSISTENT",
+        "PASS"
+    ]
+
