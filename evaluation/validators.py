@@ -36,3 +36,28 @@ def parse_strict_validation(value):
         "Expected 'True' or 'False'."
     )
 
+
+def matches_expected_sections(
+    comparison,
+    expected_sections,
+    strict=False
+):
+    if not expected_sections:
+        return False
+
+    if comparison.get("role") != "RANDOMIZED":
+        return False
+
+    sections = comparison.get("sections", {})
+
+    return (
+        all(
+            sections.get(section) == counts
+            for section, counts in expected_sections.items()
+        )
+        and (
+            not strict
+            or set(sections) == set(expected_sections)
+        )
+    )
+
