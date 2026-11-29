@@ -55,3 +55,32 @@ def matches_expected_sections(
         )
     )
 
+
+def classify_randomized_mismatch(
+    comparisons,
+    expected_sections,
+    expected_result,
+    strict=False
+):
+    if validate_randomized_evidence(
+        comparisons,
+        expected_sections,
+        expected_result,
+        strict=strict
+    ):
+        return None
+
+    sections_match = any(
+        matches_expected_sections(
+            comparison,
+            expected_sections,
+            strict=strict
+        )
+        for comparison in comparisons
+    )
+
+    if sections_match:
+        return "CLASSIFICATION_MISMATCH"
+
+    return "EVIDENCE_MISMATCH"
+
