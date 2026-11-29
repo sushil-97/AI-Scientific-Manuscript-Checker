@@ -7,6 +7,85 @@ from pathlib import Path
 import manuscript_checker
 
 
+MOCK_EVALUATION_CASES = [
+    pytest.param(
+        [
+            {
+                "role": "RANDOMIZED",
+                "sections": {
+                    "abstract": [150],
+                    "methods": [150],
+                    "results": [142]
+                },
+                "result": "POTENTIAL_DISCREPANCY"
+            },
+            {
+                "role": "RANDOMIZED",
+                "sections": {
+                    "abstract": [80],
+                    "methods": [80],
+                    "results": [80]
+                },
+                "result": "CONSISTENT"
+            }
+        ],
+        "CONSISTENT",
+        "PASS",
+        id="correct_comparison_selection"
+    ),
+    pytest.param(
+        [
+            {
+                "role": "RANDOMIZED",
+                "sections": {
+                    "abstract": [80],
+                    "methods": [80],
+                    "results": [80]
+                },
+                "result": "POTENTIAL_DISCREPANCY"
+            },
+            {
+                "role": "RANDOMIZED",
+                "sections": {
+                    "abstract": [150],
+                    "methods": [150],
+                    "results": [150]
+                },
+                "result": "CONSISTENT"
+            }
+        ],
+        "CLASSIFICATION_MISMATCH",
+        "FAIL",
+        id="classification_mismatch"
+    ),
+    pytest.param(
+        [
+            {
+                "role": "RANDOMIZED",
+                "sections": {
+                    "abstract": [150],
+                    "methods": [150],
+                    "results": [142]
+                },
+                "result": "POTENTIAL_DISCREPANCY"
+            },
+            {
+                "role": "RANDOMIZED",
+                "sections": {
+                    "abstract": [200],
+                    "methods": [200],
+                    "results": [200]
+                },
+                "result": "CONSISTENT"
+            }
+        ],
+        "EVIDENCE_MISMATCH",
+        "FAIL",
+        id="evidence_mismatch"
+    )
+]
+
+
 @pytest.fixture
 def single_case_csv(tmp_path):
     project_root = Path(__file__).resolve().parents[1]
