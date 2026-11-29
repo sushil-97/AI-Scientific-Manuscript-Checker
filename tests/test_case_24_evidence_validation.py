@@ -604,3 +604,40 @@ def test_classify_evidence_mismatch_multiple_comparisons():
 
     assert result == "EVIDENCE_MISMATCH"
 
+
+def test_classify_no_mismatch_multiple_comparisons():
+    comparisons = [
+        {
+            "role": "RANDOMIZED",
+            "sections": {
+                "abstract": [150],
+                "methods": [150],
+                "results": [142]
+            },
+            "result": "POTENTIAL_DISCREPANCY"
+        },
+        {
+            "role": "RANDOMIZED",
+            "sections": {
+                "abstract": [80],
+                "methods": [80],
+                "results": [80]
+            },
+            "result": "CONSISTENT"
+        }
+    ]
+
+    expected_sections = {
+        "abstract": [80],
+        "methods": [80],
+        "results": [80]
+    }
+
+    result = classify_randomized_mismatch(
+        comparisons,
+        expected_sections,
+        "CONSISTENT",
+        strict=True
+    )
+
+    assert result is None
