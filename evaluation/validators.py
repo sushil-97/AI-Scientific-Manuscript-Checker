@@ -4,22 +4,16 @@ def validate_randomized_evidence(
     expected_result,
     strict=False
 ):
-    if not expected_sections:
-        return False
-
     return any(
-        comparison.get("role") == "RANDOMIZED"
-        and all(
-            comparison["sections"].get(section) == counts
-            for section, counts in expected_sections.items()
+        matches_expected_sections(
+            comparison,
+            expected_sections,
+            strict=strict
         )
-        and (
-            not strict
-            or set(comparison["sections"]) == set(expected_sections)
-        )
-        and comparison["result"] == expected_result
+        and comparison.get("result") == expected_result
         for comparison in comparisons
     )
+
 
 
 def parse_strict_validation(value):
