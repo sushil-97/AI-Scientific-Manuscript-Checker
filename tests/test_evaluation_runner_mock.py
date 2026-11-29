@@ -82,6 +82,12 @@ MOCK_EVALUATION_CASES = [
         "EVIDENCE_MISMATCH",
         "FAIL",
         id="evidence_mismatch"
+    ),
+    pytest.param(
+        [],
+        "EVIDENCE_MISMATCH",
+        "FAIL",
+        id="empty_randomized_comparisons"
     )
 ]
 
