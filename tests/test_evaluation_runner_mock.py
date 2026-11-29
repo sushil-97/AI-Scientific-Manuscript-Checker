@@ -41,35 +41,9 @@ def single_case_csv(tmp_path):
 
 
 def test_runner_selects_correct_randomized_comparison(
-    tmp_path, monkeypatch, capsys
+    single_case_csv, monkeypatch, capsys
 ):
-    project_root = Path(__file__).resolve().parents[1]
-
-    original_csv = (
-        project_root / "evaluation" / "evaluation_cases.csv"
-    )
-
-    with original_csv.open(
-        "r", encoding="utf-8", newline=""
-    ) as file:
-        reader = csv.DictReader(file)
-        fieldnames = reader.fieldnames
-
-        case = next(
-            row for row in reader
-            if row["case_id"] == "EVAL_011"
-        )
-
-    temporary_csv = tmp_path / "evaluation_cases.csv"
-
-    with temporary_csv.open(
-        "w", encoding="utf-8", newline=""
-    ) as file:
-        writer = csv.DictWriter(
-            file, fieldnames=fieldnames
-        )
-        writer.writeheader()
-        writer.writerow(case)
+    
 
     def mock_analyze_manuscript(file_path):
         return {
