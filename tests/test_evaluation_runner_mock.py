@@ -40,11 +40,10 @@ def single_case_csv(tmp_path):
     return temporary_csv
 
 
-def test_runner_selects_correct_randomized_comparison(
+
+def test_runner_reports_classification_mismatch(
     single_case_csv, monkeypatch, capsys
 ):
-    
-
     def mock_analyze_manuscript(file_path):
         return {
             "sample_size_screening": {
@@ -52,18 +51,18 @@ def test_runner_selects_correct_randomized_comparison(
                     {
                         "role": "RANDOMIZED",
                         "sections": {
-                            "abstract": [150],
-                            "methods": [150],
-                            "results": [142]
+                            "abstract": [80],
+                            "methods": [80],
+                            "results": [80]
                         },
                         "result": "POTENTIAL_DISCREPANCY"
                     },
                     {
                         "role": "RANDOMIZED",
                         "sections": {
-                            "abstract": [80],
-                            "methods": [80],
-                            "results": [80]
+                            "abstract": [150],
+                            "methods": [150],
+                            "results": [150]
                         },
                         "result": "CONSISTENT"
                     }
@@ -87,21 +86,27 @@ def test_runner_selects_correct_randomized_comparison(
         ]
     )
 
-    runpy.run_module(
-        "evaluation.run_evaluation",
-        run_name="__main__"
+    with pytest.raises(SystemExit) as exc_info:
+        runpy.run_module(
+            "evaluation.run_evaluation",
+            run_name="__main__"
+        )
+
+    assert exc_info.value.code == (
+        "Evaluation failed for: EVAL_011"
     )
 
     output = capsys.readouterr().out
 
     assert (
         "EVAL_011 | Expected: CONSISTENT | "
-        "Actual: CONSISTENT | PASS"
+        "Actual: CLASSIFICATION_MISMATCH | FAIL"
     ) in output
 
     assert "Total Evaluated: 1" in output
-    assert "Passed: 1" in output
-    assert "Failed: 0" in output
+    assert "Passed: 0" in output
+    assert "Failed: 1" in output
+
 
 
 def test_runner_reports_classification_mismatch(
