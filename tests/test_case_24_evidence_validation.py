@@ -1,9 +1,12 @@
 import pytest
 
+
 from evaluation.validators import (
     validate_randomized_evidence,
     parse_strict_validation,
+    matches_expected_sections,
 )
+
 
 def test_correct_randomized_evidence():
     comparisons = [
@@ -470,5 +473,56 @@ def test_multiple_comparisons_order_independent():
     assert result is True
 
 
+
+def test_matches_expected_sections_correct_counts():
+    comparison = {
+        "role": "RANDOMIZED",
+        "sections": {
+            "abstract": [150],
+            "methods": [150],
+            "results": [142]
+        },
+        "result": "POTENTIAL_DISCREPANCY"
+    }
+
+    expected_sections = {
+        "abstract": [150],
+        "methods": [150],
+        "results": [142]
+    }
+
+    result = matches_expected_sections(
+        comparison,
+        expected_sections,
+        strict=True
+    )
+
+    assert result is True
+
+
+def test_matches_expected_sections_incorrect_counts():
+    comparison = {
+        "role": "RANDOMIZED",
+        "sections": {
+            "abstract": [150],
+            "methods": [150],
+            "results": [142]
+        },
+        "result": "POTENTIAL_DISCREPANCY"
+    }
+
+    expected_sections = {
+        "abstract": [150],
+        "methods": [150],
+        "results": [145]
+    }
+
+    result = matches_expected_sections(
+        comparison,
+        expected_sections,
+        strict=True
+    )
+
+    assert result is False
 
 
