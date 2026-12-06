@@ -188,9 +188,28 @@ MOCK_EVALUATION_CASES = [
         "EVIDENCE_MISMATCH",
         "FAIL",
         "False",
+
         id="partial_validation_missing_required_section"
+    ),
+    pytest.param(
+        [
+            {
+                "role": "RANDOMIZED",
+                "sections": {
+                    "abstract": [80],
+                    "methods": [80],
+                    "results": [75]
+                },
+                "result": "CONSISTENT"
+            }
+        ],
+        "EVIDENCE_MISMATCH",
+        "FAIL",
+        "False",
+        id="partial_validation_incorrect_count"
     )
 ]
+
 
 
 
