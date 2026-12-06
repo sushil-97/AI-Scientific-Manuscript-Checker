@@ -3918,52 +3918,127 @@ def detect_two_arm_allocation_consistency(findings):
 
     return None
  
+
 def detect_screening_to_randomization_flow(findings):
     """
-    Calculate the difference between screened and randomized
-    participants when both counts are explicitly reported
-    in the same Results-section context.
+    Compare screened and randomized participant counts.
 
-    This is informational only, not a discrepancy judgment.
+    Preserve explicit same-sentence comparisons and
+    support unambiguous same-section comparisons.
     """
 
-    for screened_finding in findings:
-        if screened_finding["role"] != "SCREENED":
-            continue
+    relevant_findings = [
+        finding
+        for finding in findings
+        if finding["section"] in ["methods", "results"]
+        and finding["role"] in ["SCREENED", "RANDOMIZED"]
+        and not is_prior_study_finding(finding)
+    ]
 
-        if screened_finding["section"] != "results":
-            continue
+    def build_flow(screened_finding, randomized_finding):
 
-        for randomized_finding in findings:
-            if randomized_finding["role"] != "RANDOMIZED":
-                continue
+        screened = screened_finding["numeric_value"]
+        randomized = randomized_finding["numeric_value"]
 
-            if randomized_finding["section"] != "results":
-                continue
+        if randomized > screened:
+            interpretation = "POTENTIAL_DISCREPANCY"
+        else:
+            interpretation = "INFORMATIONAL_ONLY"
 
-            if screened_finding["context"] != randomized_finding["context"]:
-                continue
+        evidence_text = screened_finding["context"]
 
-            screened = screened_finding["numeric_value"]
-            randomized = randomized_finding["numeric_value"]
+        if (
+            screened_finding["context"]
+            != randomized_finding["context"]
+        ):
+            evidence_text += (
+                " " + randomized_finding["context"]
+            )
 
-            if randomized > screened:
-                interpretation = "POTENTIAL_DISCREPANCY"
-            else:
-                interpretation = "INFORMATIONAL_ONLY"
-            
-            return {
-                "screened": screened,
-                "randomized": randomized,
-                "difference": screened - randomized,
-                "interpretation": interpretation,
-                "evidence": {
-                    "section": "results",
-                    "text": screened_finding["context"]
-                }
+        return {
+            "screened": screened,
+            "randomized": randomized,
+            "difference": screened - randomized,
+            "interpretation": interpretation,
+            "evidence": {
+                "section": screened_finding["section"],
+                "text": evidence_text
             }
+        }
+
+    # ---------------------------------------------
+    # 1. Prefer explicit same-sentence comparisons
+    # ---------------------------------------------
+
+    for section in ["results", "methods"]:
+
+        section_findings = [
+            finding
+            for finding in relevant_findings
+            if finding["section"] == section
+        ]
+
+        for screened_finding in section_findings:
+
+            if screened_finding["role"] != "SCREENED":
+                continue
+
+            for randomized_finding in section_findings:
+
+                if randomized_finding["role"] != "RANDOMIZED":
+                    continue
+
+                if (
+                    screened_finding["context"]
+                    == randomized_finding["context"]
+                ):
+                    return build_flow(
+                        screened_finding,
+                        randomized_finding
+                    )
+
+    # ---------------------------------------------
+    # 2. Same-section, separate-sentence comparison
+    # ---------------------------------------------
+
+    for section in ["results", "methods"]:
+
+        screened_findings = [
+            finding
+            for finding in relevant_findings
+            if finding["section"] == section
+            and finding["role"] == "SCREENED"
+        ]
+
+        randomized_findings = [
+            finding
+            for finding in relevant_findings
+            if finding["section"] == section
+            and finding["role"] == "RANDOMIZED"
+        ]
+
+        screened_values = {
+            finding["numeric_value"]
+            for finding in screened_findings
+        }
+
+        randomized_values = {
+            finding["numeric_value"]
+            for finding in randomized_findings
+        }
+
+        # Avoid pairing ambiguous participant counts.
+        if (
+            len(screened_values) == 1
+            and len(randomized_values) == 1
+        ):
+            return build_flow(
+                screened_findings[0],
+                randomized_findings[0]
+            )
 
     return None
+
 
 def evaluate_sample_size_consistency(
     study_characteristics,
