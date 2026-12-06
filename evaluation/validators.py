@@ -124,6 +124,7 @@ def validate_screening_flow_evidence(
     )
 
 
+
 def classify_screening_flow_mismatch(
     screening_flow,
     expected_screened,
@@ -131,6 +132,16 @@ def classify_screening_flow_mismatch(
     expected_difference,
     expected_result
 ):
+
+    # Handle negative evaluation cases.
+    if expected_result == "NOT_EVALUATED":
+
+        if screening_flow is None:
+            return None
+
+        return "UNEXPECTED_EVIDENCE"
+
+    # Handle positive evaluation cases.
     if validate_screening_flow_evidence(
         screening_flow,
         expected_screened,
@@ -147,6 +158,9 @@ def classify_screening_flow_mismatch(
         expected_difference
     ):
         return "CLASSIFICATION_MISMATCH"
+
+    return "EVIDENCE_MISMATCH"
+
 
     return "EVIDENCE_MISMATCH"
 
