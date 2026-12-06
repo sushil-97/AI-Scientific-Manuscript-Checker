@@ -107,7 +107,11 @@ for case in cases:
         screening_flow = result[
             "sample_size_screening"
         ].get("screening_to_randomization")
-        if case_id in ["EVAL_006", "EVAL_007"]:
+        if case_id in [
+            "EVAL_006",
+            "EVAL_007",
+            "EVAL_013"
+        ]:
             print(
                 f"DEBUG {case_id} screening_flow:",
                 screening_flow,
