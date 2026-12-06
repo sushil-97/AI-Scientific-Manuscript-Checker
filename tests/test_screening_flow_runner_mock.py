@@ -40,22 +40,100 @@ def screening_case_csv(tmp_path):
     return temporary_csv
 
 
-def test_screening_flow_correct_evidence(
+SCREENING_FLOW_CASES = [
+    pytest.param(
+        {
+            "screened": 69,
+            "randomized": 52,
+            "difference": 17,
+            "interpretation": "INFORMATIONAL_ONLY"
+        },
+        "INFORMATIONAL_ONLY",
+        "PASS",
+        id="correct_evidence"
+    ),
+
+    pytest.param(
+        {
+            "screened": 70,
+            "randomized": 52,
+            "difference": 17,
+            "interpretation": "INFORMATIONAL_ONLY"
+        },
+        "NOT_EVALUATED",
+        "FAIL",
+        id="incorrect_screened_count"
+    ),
+
+    pytest.param(
+        {
+            "screened": 69,
+            "randomized": 53,
+            "difference": 17,
+            "interpretation": "INFORMATIONAL_ONLY"
+        },
+        "NOT_EVALUATED",
+        "FAIL",
+        id="incorrect_randomized_count"
+    ),
+
+    pytest.param(
+        {
+            "screened": 69,
+            "randomized": 52,
+            "difference": 20,
+            "interpretation": "INFORMATIONAL_ONLY"
+        },
+        "NOT_EVALUATED",
+        "FAIL",
+        id="incorrect_difference"
+    ),
+
+    pytest.param(
+        {
+            "screened": 69,
+            "randomized": 52,
+            "difference": 17,
+            "interpretation": "POTENTIAL_DISCREPANCY"
+        },
+        "NOT_EVALUATED",
+        "FAIL",
+        id="incorrect_interpretation"
+    ),
+
+    pytest.param(
+        None,
+        "NOT_EVALUATED",
+        "FAIL",
+        id="missing_evidence"
+    )
+]
+
+
+@pytest.mark.parametrize(
+    "screening_flow, expected_actual, expected_status",
+    SCREENING_FLOW_CASES
+)
+def test_screening_flow_evaluation(
     screening_case_csv,
     monkeypatch,
-    capsys
+    capsys,
+    screening_flow,
+    expected_actual,
+    expected_status
 ):
     def mock_analyze_manuscript(file_path):
+        sample_size_screening = {
+            "same_role_comparisons": []
+        }
+
+        if screening_flow is not None:
+            sample_size_screening[
+                "screening_to_randomization"
+            ] = screening_flow
+
         return {
-            "sample_size_screening": {
-                "same_role_comparisons": [],
-                "screening_to_randomization": {
-                    "screened": 69,
-                    "randomized": 52,
-                    "difference": 17,
-                    "interpretation": "INFORMATIONAL_ONLY"
-                }
-            }
+            "sample_size_screening": sample_size_screening
         }
 
     monkeypatch.setattr(
@@ -74,316 +152,44 @@ def test_screening_flow_correct_evidence(
         ]
     )
 
-    runpy.run_module(
-        "evaluation.run_evaluation",
-        run_name="__main__"
-    )
+    if expected_status == "FAIL":
+        with pytest.raises(SystemExit) as exc_info:
+            runpy.run_module(
+                "evaluation.run_evaluation",
+                run_name="__main__"
+            )
 
-    output = capsys.readouterr().out
+        assert exc_info.value.code == (
+            "Evaluation failed for: EVAL_005"
+        )
 
-    assert (
-        "EVAL_005 | Expected: INFORMATIONAL_ONLY | "
-        "Actual: INFORMATIONAL_ONLY | PASS"
-    ) in output
-
-    assert "Total Evaluated: 1" in output
-    assert "Passed: 1" in output
-    assert "Failed: 0" in output
-
-    assert (
-        "screening_flow: 1/1 passed (100.00%)"
-    ) in output
-
-
-def test_screening_flow_incorrect_screened_count(
-    screening_case_csv,
-    monkeypatch,
-    capsys
-):
-    def mock_analyze_manuscript(file_path):
-        return {
-            "sample_size_screening": {
-                "same_role_comparisons": [],
-                "screening_to_randomization": {
-                    "screened": 70,
-                    "randomized": 52,
-                    "difference": 17,
-                    "interpretation": "INFORMATIONAL_ONLY"
-                }
-            }
-        }
-
-    monkeypatch.setattr(
-        manuscript_checker,
-        "analyze_manuscript",
-        mock_analyze_manuscript
-    )
-
-    monkeypatch.setattr(
-        sys,
-        "argv",
-        [
-            "run_evaluation.py",
-            "--csv",
-            str(screening_case_csv)
-        ]
-    )
-
-    with pytest.raises(SystemExit) as exc_info:
+    else:
         runpy.run_module(
             "evaluation.run_evaluation",
             run_name="__main__"
         )
 
-    assert exc_info.value.code == (
-        "Evaluation failed for: EVAL_005"
-    )
-
     output = capsys.readouterr().out
 
     assert (
-        "EVAL_005 | Expected: INFORMATIONAL_ONLY | "
-        "Actual: NOT_EVALUATED | FAIL"
+        f"EVAL_005 | Expected: INFORMATIONAL_ONLY | "
+        f"Actual: {expected_actual} | {expected_status}"
     ) in output
 
     assert "Total Evaluated: 1" in output
-    assert "Passed: 0" in output
-    assert "Failed: 1" in output
 
-    assert (
-        "screening_flow: 0/1 passed (0.00%)"
-    ) in output
+    if expected_status == "PASS":
+        assert "Passed: 1" in output
+        assert "Failed: 0" in output
 
+        assert (
+            "screening_flow: 1/1 passed (100.00%)"
+        ) in output
 
-def test_screening_flow_incorrect_randomized_count(
-    screening_case_csv,
-    monkeypatch,
-    capsys
-):
-    def mock_analyze_manuscript(file_path):
-        return {
-            "sample_size_screening": {
-                "same_role_comparisons": [],
-                "screening_to_randomization": {
-                    "screened": 69,
-                    "randomized": 53,
-                    "difference": 17,
-                    "interpretation": "INFORMATIONAL_ONLY"
-                }
-            }
-        }
+    else:
+        assert "Passed: 0" in output
+        assert "Failed: 1" in output
 
-    monkeypatch.setattr(
-        manuscript_checker,
-        "analyze_manuscript",
-        mock_analyze_manuscript
-    )
-
-    monkeypatch.setattr(
-        sys,
-        "argv",
-        [
-            "run_evaluation.py",
-            "--csv",
-            str(screening_case_csv)
-        ]
-    )
-
-    with pytest.raises(SystemExit) as exc_info:
-        runpy.run_module(
-            "evaluation.run_evaluation",
-            run_name="__main__"
-        )
-
-    assert exc_info.value.code == (
-        "Evaluation failed for: EVAL_005"
-    )
-
-    output = capsys.readouterr().out
-
-    assert (
-        "EVAL_005 | Expected: INFORMATIONAL_ONLY | "
-        "Actual: NOT_EVALUATED | FAIL"
-    ) in output
-
-    assert "Total Evaluated: 1" in output
-    assert "Passed: 0" in output
-    assert "Failed: 1" in output
-
-    assert (
-        "screening_flow: 0/1 passed (0.00%)"
-    ) in output
-
-
-def test_screening_flow_incorrect_difference(
-    screening_case_csv,
-    monkeypatch,
-    capsys
-):
-    def mock_analyze_manuscript(file_path):
-        return {
-            "sample_size_screening": {
-                "same_role_comparisons": [],
-                "screening_to_randomization": {
-                    "screened": 69,
-                    "randomized": 52,
-                    "difference": 20,
-                    "interpretation": "INFORMATIONAL_ONLY"
-                }
-            }
-        }
-
-    monkeypatch.setattr(
-        manuscript_checker,
-        "analyze_manuscript",
-        mock_analyze_manuscript
-    )
-
-    monkeypatch.setattr(
-        sys,
-        "argv",
-        [
-            "run_evaluation.py",
-            "--csv",
-            str(screening_case_csv)
-        ]
-    )
-
-    with pytest.raises(SystemExit) as exc_info:
-        runpy.run_module(
-            "evaluation.run_evaluation",
-            run_name="__main__"
-        )
-
-    assert exc_info.value.code == (
-        "Evaluation failed for: EVAL_005"
-    )
-
-    output = capsys.readouterr().out
-
-    assert (
-        "EVAL_005 | Expected: INFORMATIONAL_ONLY | "
-        "Actual: NOT_EVALUATED | FAIL"
-    ) in output
-
-    assert "Total Evaluated: 1" in output
-    assert "Passed: 0" in output
-    assert "Failed: 1" in output
-
-    assert (
-        "screening_flow: 0/1 passed (0.00%)"
-    ) in output
-
-
-def test_screening_flow_incorrect_interpretation(
-    screening_case_csv,
-    monkeypatch,
-    capsys
-):
-    def mock_analyze_manuscript(file_path):
-        return {
-            "sample_size_screening": {
-                "same_role_comparisons": [],
-                "screening_to_randomization": {
-                    "screened": 69,
-                    "randomized": 52,
-                    "difference": 17,
-                    "interpretation": "POTENTIAL_DISCREPANCY"
-                }
-            }
-        }
-
-    monkeypatch.setattr(
-        manuscript_checker,
-        "analyze_manuscript",
-        mock_analyze_manuscript
-    )
-
-    monkeypatch.setattr(
-        sys,
-        "argv",
-        [
-            "run_evaluation.py",
-            "--csv",
-            str(screening_case_csv)
-        ]
-    )
-
-    with pytest.raises(SystemExit) as exc_info:
-        runpy.run_module(
-            "evaluation.run_evaluation",
-            run_name="__main__"
-        )
-
-    assert exc_info.value.code == (
-        "Evaluation failed for: EVAL_005"
-    )
-
-    output = capsys.readouterr().out
-
-    assert (
-        "EVAL_005 | Expected: INFORMATIONAL_ONLY | "
-        "Actual: NOT_EVALUATED | FAIL"
-    ) in output
-
-    assert "Total Evaluated: 1" in output
-    assert "Passed: 0" in output
-    assert "Failed: 1" in output
-
-    assert (
-        "screening_flow: 0/1 passed (0.00%)"
-    ) in output
-
-
-def test_screening_flow_missing_evidence(
-    screening_case_csv,
-    monkeypatch,
-    capsys
-):
-    def mock_analyze_manuscript(file_path):
-        return {
-            "sample_size_screening": {
-                "same_role_comparisons": []
-            }
-        }
-
-    monkeypatch.setattr(
-        manuscript_checker,
-        "analyze_manuscript",
-        mock_analyze_manuscript
-    )
-
-    monkeypatch.setattr(
-        sys,
-        "argv",
-        [
-            "run_evaluation.py",
-            "--csv",
-            str(screening_case_csv)
-        ]
-    )
-
-    with pytest.raises(SystemExit) as exc_info:
-        runpy.run_module(
-            "evaluation.run_evaluation",
-            run_name="__main__"
-        )
-
-    assert exc_info.value.code == (
-        "Evaluation failed for: EVAL_005"
-    )
-
-    output = capsys.readouterr().out
-
-    assert (
-        "EVAL_005 | Expected: INFORMATIONAL_ONLY | "
-        "Actual: NOT_EVALUATED | FAIL"
-    ) in output
-
-    assert "Total Evaluated: 1" in output
-    assert "Passed: 0" in output
-    assert "Failed: 1" in output
-
-    assert (
-        "screening_flow: 0/1 passed (0.00%)"
-    ) in output
+        assert (
+            "screening_flow: 0/1 passed (0.00%)"
+        ) in output
