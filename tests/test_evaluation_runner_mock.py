@@ -156,8 +156,9 @@ MOCK_EVALUATION_CASES = [
 
 
 
+
 @pytest.fixture
-def single_case_csv(tmp_path):
+def single_case_csv(tmp_path, request):
     project_root = Path(__file__).resolve().parents[1]
 
     original_csv = (
@@ -175,6 +176,13 @@ def single_case_csv(tmp_path):
             if row["case_id"] == "EVAL_011"
         )
 
+    strict_validation = getattr(
+        request, "param", None
+    )
+
+    if strict_validation is not None:
+        case["strict_validation"] = strict_validation
+
     temporary_csv = tmp_path / "evaluation_cases.csv"
 
     with temporary_csv.open(
@@ -187,6 +195,7 @@ def single_case_csv(tmp_path):
         writer.writerow(case)
 
     return temporary_csv
+
 
 
 
