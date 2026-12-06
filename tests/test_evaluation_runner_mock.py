@@ -225,9 +225,37 @@ MOCK_EVALUATION_CASES = [
         "CLASSIFICATION_MISMATCH",
         "FAIL",
         "False",
+
         id="partial_validation_classification_mismatch"
+    ),
+    pytest.param(
+        [
+            {
+                "role": "RANDOMIZED",
+                "sections": {
+                    "abstract": [80],
+                    "methods": [80],
+                    "results": [80]
+                },
+                "result": "POTENTIAL_DISCREPANCY"
+            },
+            {
+                "role": "RANDOMIZED",
+                "sections": {
+                    "abstract": [80],
+                    "methods": [80],
+                    "results": [80]
+                },
+                "result": "CONSISTENT"
+            }
+        ],
+        "CONSISTENT",
+        "PASS",
+        None,
+        id="identical_evidence_conflicting_classifications"
     )
 ]
+
 
 
 
