@@ -103,3 +103,22 @@ def matches_screening_flow_evidence(
         and screening_flow.get("difference")
         == expected_difference
     )
+
+
+def validate_screening_flow_evidence(
+    screening_flow,
+    expected_screened,
+    expected_randomized,
+    expected_difference,
+    expected_result
+):
+    return (
+        matches_screening_flow_evidence(
+            screening_flow,
+            expected_screened,
+            expected_randomized,
+            expected_difference
+        )
+        and screening_flow.get("interpretation")
+        == expected_result
+    )
