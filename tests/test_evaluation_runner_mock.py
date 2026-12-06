@@ -7,6 +7,7 @@ from pathlib import Path
 import manuscript_checker
 
 
+
 MOCK_EVALUATION_CASES = [
     pytest.param(
         [
@@ -83,13 +84,14 @@ MOCK_EVALUATION_CASES = [
         ],
         "EVIDENCE_MISMATCH",
         "FAIL",
+        None,
         id="evidence_mismatch"
     ),
     pytest.param(
         [],
         "EVIDENCE_MISMATCH",
         "FAIL",
-
+        None,
         id="empty_randomized_comparisons"
     ),
     pytest.param(
@@ -106,7 +108,7 @@ MOCK_EVALUATION_CASES = [
         ],
         "EVIDENCE_MISMATCH",
         "FAIL",
-
+        None,
         id="non_randomized_comparison"
     ),
     pytest.param(
@@ -132,7 +134,7 @@ MOCK_EVALUATION_CASES = [
         ],
         "CONSISTENT",
         "PASS",
-
+        None,
         id="mixed_participant_roles"
     ),
     pytest.param(
@@ -150,7 +152,6 @@ MOCK_EVALUATION_CASES = [
         ],
         "EVIDENCE_MISMATCH",
         "FAIL",
-
         None,
         id="strict_validation_extra_section"
     ),
@@ -173,6 +174,7 @@ MOCK_EVALUATION_CASES = [
         id="partial_validation_extra_section"
     )
 ]
+
 
 
 
