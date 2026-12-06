@@ -110,7 +110,8 @@ for case in cases:
         if case_id in [
             "EVAL_006",
             "EVAL_007",
-            "EVAL_013"
+            "EVAL_013",
+            "EVAL_014"
         ]:
             print(
                 f"DEBUG {case_id} screening_flow:",
