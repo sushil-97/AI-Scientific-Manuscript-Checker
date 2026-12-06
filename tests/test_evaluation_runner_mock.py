@@ -57,6 +57,7 @@ MOCK_EVALUATION_CASES = [
         ],
         "CLASSIFICATION_MISMATCH",
         "FAIL",
+        None,
         id="classification_mismatch"
     ),
     pytest.param(
