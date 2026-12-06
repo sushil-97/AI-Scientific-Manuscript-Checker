@@ -87,9 +87,27 @@ MOCK_EVALUATION_CASES = [
         [],
         "EVIDENCE_MISMATCH",
         "FAIL",
+
         id="empty_randomized_comparisons"
+    ),
+    pytest.param(
+        [
+            {
+                "role": "SCREENED",
+                "sections": {
+                    "abstract": [80],
+                    "methods": [80],
+                    "results": [80]
+                },
+                "result": "CONSISTENT"
+            }
+        ],
+        "EVIDENCE_MISMATCH",
+        "FAIL",
+        id="non_randomized_comparison"
     )
 ]
+
 
 
 @pytest.fixture
