@@ -12,6 +12,8 @@ EVAL_010,Compound written and numeric randomized counts are consistent,randomize
 EVAL_011,Previous study discrepancy alongside consistent current study,randomized_consistency,CONSISTENT,,,,80,80,80,True
 EVAL_012,Previous study consistency alongside current study discrepancy,randomized_consistency,POTENTIAL_DISCREPANCY,,,,120,120,110,True
 EVAL_013,Screening flow with intermediate eligibility count,screening_flow,INFORMATIONAL_ONLY,150,100,50,,,,False
+EVAL_014,Unrelated participant populations,screening_flow,NOT_EVALUATED,,,,,,,False
+
 
 
 
