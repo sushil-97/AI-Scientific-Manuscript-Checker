@@ -102,11 +102,35 @@ SCREENING_FLOW_CASES = [
         id="incorrect_interpretation"
     ),
 
+
     pytest.param(
         None,
         "EVIDENCE_MISMATCH",
         "FAIL",
         id="missing_evidence"
+    ),
+
+    pytest.param(
+        {
+            "screened": 69,
+            "randomized": 52,
+            "difference": 17
+        },
+        "CLASSIFICATION_MISMATCH",
+        "FAIL",
+        id="missing_interpretation"
+    ),
+
+    pytest.param(
+        {
+            "screened": 70,
+            "randomized": 52,
+            "difference": 17,
+            "interpretation": "POTENTIAL_DISCREPANCY"
+        },
+        "EVIDENCE_MISMATCH",
+        "FAIL",
+        id="evidence_and_classification_mismatch"
     )
 ]
 
