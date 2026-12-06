@@ -40,6 +40,7 @@ def screening_case_csv(tmp_path):
     return temporary_csv
 
 
+
 SCREENING_FLOW_CASES = [
     pytest.param(
         {
@@ -60,7 +61,7 @@ SCREENING_FLOW_CASES = [
             "difference": 17,
             "interpretation": "INFORMATIONAL_ONLY"
         },
-        "NOT_EVALUATED",
+        "EVIDENCE_MISMATCH",
         "FAIL",
         id="incorrect_screened_count"
     ),
@@ -72,7 +73,7 @@ SCREENING_FLOW_CASES = [
             "difference": 17,
             "interpretation": "INFORMATIONAL_ONLY"
         },
-        "NOT_EVALUATED",
+        "EVIDENCE_MISMATCH",
         "FAIL",
         id="incorrect_randomized_count"
     ),
@@ -84,7 +85,7 @@ SCREENING_FLOW_CASES = [
             "difference": 20,
             "interpretation": "INFORMATIONAL_ONLY"
         },
-        "NOT_EVALUATED",
+        "EVIDENCE_MISMATCH",
         "FAIL",
         id="incorrect_difference"
     ),
@@ -96,18 +97,19 @@ SCREENING_FLOW_CASES = [
             "difference": 17,
             "interpretation": "POTENTIAL_DISCREPANCY"
         },
-        "NOT_EVALUATED",
+        "CLASSIFICATION_MISMATCH",
         "FAIL",
         id="incorrect_interpretation"
     ),
 
     pytest.param(
         None,
-        "NOT_EVALUATED",
+        "EVIDENCE_MISMATCH",
         "FAIL",
         id="missing_evidence"
     )
 ]
+
 
 
 @pytest.mark.parametrize(
