@@ -130,9 +130,28 @@ MOCK_EVALUATION_CASES = [
         ],
         "CONSISTENT",
         "PASS",
+
         id="mixed_participant_roles"
+    ),
+    pytest.param(
+        [
+            {
+                "role": "RANDOMIZED",
+                "sections": {
+                    "abstract": [80],
+                    "methods": [80],
+                    "results": [80],
+                    "discussion": [80]
+                },
+                "result": "CONSISTENT"
+            }
+        ],
+        "EVIDENCE_MISMATCH",
+        "FAIL",
+        id="strict_validation_extra_section"
     )
 ]
+
 
 
 
