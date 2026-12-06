@@ -1,0 +1,95 @@
+import pytest
+import csv
+import runpy
+import sys
+from pathlib import Path
+
+import manuscript_checker
+
+
+@pytest.fixture
+def screening_case_csv(tmp_path):
+    project_root = Path(__file__).resolve().parents[1]
+
+    original_csv = (
+        project_root / "evaluation" / "evaluation_cases.csv"
+    )
+
+    with original_csv.open(
+        "r", encoding="utf-8", newline=""
+    ) as file:
+        reader = csv.DictReader(file)
+        fieldnames = reader.fieldnames
+
+        case = next(
+            row for row in reader
+            if row["case_id"] == "EVAL_005"
+        )
+
+    temporary_csv = tmp_path / "evaluation_cases.csv"
+
+    with temporary_csv.open(
+        "w", encoding="utf-8", newline=""
+    ) as file:
+        writer = csv.DictWriter(
+            file, fieldnames=fieldnames
+        )
+        writer.writeheader()
+        writer.writerow(case)
+
+    return temporary_csv
+
+
+def test_screening_flow_correct_evidence(
+    screening_case_csv,
+    monkeypatch,
+    capsys
+):
+    def mock_analyze_manuscript(file_path):
+        return {
+            "sample_size_screening": {
+                "same_role_comparisons": [],
+                "screening_to_randomization": {
+                    "screened": 69,
+                    "randomized": 52,
+                    "difference": 17,
+                    "interpretation": "INFORMATIONAL_ONLY"
+                }
+            }
+        }
+
+    monkeypatch.setattr(
+        manuscript_checker,
+        "analyze_manuscript",
+        mock_analyze_manuscript
+    )
+
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "run_evaluation.py",
+            "--csv",
+            str(screening_case_csv)
+        ]
+    )
+
+    runpy.run_module(
+        "evaluation.run_evaluation",
+        run_name="__main__"
+    )
+
+    output = capsys.readouterr().out
+
+    assert (
+        "EVAL_005 | Expected: INFORMATIONAL_ONLY | "
+        "Actual: INFORMATIONAL_ONLY | PASS"
+    ) in output
+
+    assert "Total Evaluated: 1" in output
+    assert "Passed: 1" in output
+    assert "Failed: 0" in output
+
+    assert (
+        "screening_flow: 1/1 passed (100.00%)"
+    ) in output
