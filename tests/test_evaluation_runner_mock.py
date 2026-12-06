@@ -279,9 +279,34 @@ MOCK_EVALUATION_CASES = [
         "CLASSIFICATION_MISMATCH",
         "FAIL",
         "False",
+
         id="partial_validation_cross_comparison_isolation"
+    ),
+    pytest.param(
+        [
+            {
+                "role": "RANDOMIZED",
+                "sections": {
+                    "abstract": [80],
+                    "methods": [80]
+                },
+                "result": "CONSISTENT"
+            },
+            {
+                "role": "RANDOMIZED",
+                "sections": {
+                    "results": [80]
+                },
+                "result": "CONSISTENT"
+            }
+        ],
+        "EVIDENCE_MISMATCH",
+        "FAIL",
+        "False",
+        id="partial_validation_split_evidence"
     )
 ]
+
 
 
 
