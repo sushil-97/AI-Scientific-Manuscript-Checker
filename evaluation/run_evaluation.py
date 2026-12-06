@@ -12,6 +12,7 @@ from manuscript_checker import analyze_manuscript
 from evaluation.validators import (
     parse_strict_validation,
     classify_randomized_mismatch,
+    classify_screening_flow_mismatch
 )
 
 
@@ -113,16 +114,26 @@ for case in cases:
                 flush=True
             )
 
-        if (
-            screening_flow is not None
-            and screening_flow.get("screened") == int(case["expected_screened"])
-            and screening_flow.get("randomized") == int(case["expected_randomized"])
-            and screening_flow.get("difference") == int(case["expected_difference"])
-            and screening_flow.get("interpretation") == expected
-        ):
-            actual = screening_flow["interpretation"]
+
+        mismatch = classify_screening_flow_mismatch(
+            screening_flow,
+            expected_screened=int(
+                case["expected_screened"]
+            ),
+            expected_randomized=int(
+                case["expected_randomized"]
+            ),
+            expected_difference=int(
+                case["expected_difference"]
+            ),
+            expected_result=expected
+        )
+
+        if mismatch is None:
+            actual = expected
         else:
-            actual = "NOT_EVALUATED"
+            actual = mismatch
+
 
     elif any(
         comparison["result"] == "POTENTIAL_DISCREPANCY"
