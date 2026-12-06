@@ -122,3 +122,31 @@ def validate_screening_flow_evidence(
         and screening_flow.get("interpretation")
         == expected_result
     )
+
+
+def classify_screening_flow_mismatch(
+    screening_flow,
+    expected_screened,
+    expected_randomized,
+    expected_difference,
+    expected_result
+):
+    if validate_screening_flow_evidence(
+        screening_flow,
+        expected_screened,
+        expected_randomized,
+        expected_difference,
+        expected_result
+    ):
+        return None
+
+    if matches_screening_flow_evidence(
+        screening_flow,
+        expected_screened,
+        expected_randomized,
+        expected_difference
+    ):
+        return "CLASSIFICATION_MISMATCH"
+
+    return "EVIDENCE_MISMATCH"
+
