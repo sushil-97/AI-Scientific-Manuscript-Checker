@@ -84,3 +84,22 @@ def classify_randomized_mismatch(
 
     return "EVIDENCE_MISMATCH"
 
+
+
+def matches_screening_flow_evidence(
+    screening_flow,
+    expected_screened,
+    expected_randomized,
+    expected_difference
+):
+    if screening_flow is None:
+        return False
+
+    return (
+        screening_flow.get("screened")
+        == expected_screened
+        and screening_flow.get("randomized")
+        == expected_randomized
+        and screening_flow.get("difference")
+        == expected_difference
+    )
