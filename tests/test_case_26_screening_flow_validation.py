@@ -263,3 +263,53 @@ def test_classify_screening_flow_mismatch(
     assert result == expected_mismatch
 
 
+@pytest.mark.parametrize(
+    "screening_flow, expected_mismatch",
+    [
+        pytest.param(
+            None,
+            None,
+            id="correctly_withheld_comparison"
+        ),
+        pytest.param(
+            {
+                "screened": 150,
+                "randomized": 100,
+                "difference": 50,
+                "interpretation": "INFORMATIONAL_ONLY"
+            },
+            "UNEXPECTED_EVIDENCE",
+            id="unexpected_informational_comparison"
+        ),
+        pytest.param(
+            {
+                "screened": 100,
+                "randomized": 150,
+                "difference": -50,
+                "interpretation": "POTENTIAL_DISCREPANCY"
+            },
+            "UNEXPECTED_EVIDENCE",
+            id="unexpected_discrepancy"
+        ),
+        pytest.param(
+            {},
+            "UNEXPECTED_EVIDENCE",
+            id="unexpected_empty_dictionary"
+        )
+    ]
+)
+def test_negative_screening_flow_evaluation(
+    screening_flow,
+    expected_mismatch
+):
+
+    result = classify_screening_flow_mismatch(
+        screening_flow,
+        expected_screened=None,
+        expected_randomized=None,
+        expected_difference=None,
+        expected_result="NOT_EVALUATED"
+    )
+
+    assert result == expected_mismatch
+
