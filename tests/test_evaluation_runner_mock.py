@@ -31,6 +31,7 @@ MOCK_EVALUATION_CASES = [
         ],
         "CONSISTENT",
         "PASS",
+        None,
         id="correct_comparison_selection"
     ),
     pytest.param(
@@ -148,9 +149,30 @@ MOCK_EVALUATION_CASES = [
         ],
         "EVIDENCE_MISMATCH",
         "FAIL",
+
+        None,
         id="strict_validation_extra_section"
+    ),
+    pytest.param(
+        [
+            {
+                "role": "RANDOMIZED",
+                "sections": {
+                    "abstract": [80],
+                    "methods": [80],
+                    "results": [80],
+                    "discussion": [80]
+                },
+                "result": "CONSISTENT"
+            }
+        ],
+        "CONSISTENT",
+        "PASS",
+        "False",
+        id="partial_validation_extra_section"
     )
 ]
+
 
 
 
@@ -200,8 +222,9 @@ def single_case_csv(tmp_path, request):
 
 
 @pytest.mark.parametrize(
-    "comparisons, expected_actual, expected_status",
-    MOCK_EVALUATION_CASES
+    "comparisons, expected_actual, expected_status, single_case_csv",
+    MOCK_EVALUATION_CASES,
+    indirect=["single_case_csv"]
 )
 def test_mocked_evaluation(
     single_case_csv,
