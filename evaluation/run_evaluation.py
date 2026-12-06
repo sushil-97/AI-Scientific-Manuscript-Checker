@@ -119,19 +119,35 @@ for case in cases:
             )
 
 
+
+        if expected == "NOT_EVALUATED":
+
+            expected_screened = None
+            expected_randomized = None
+            expected_difference = None
+
+        else:
+
+            expected_screened = int(
+                case["expected_screened"]
+            )
+
+            expected_randomized = int(
+                case["expected_randomized"]
+            )
+
+            expected_difference = int(
+                case["expected_difference"]
+            )
+
         mismatch = classify_screening_flow_mismatch(
             screening_flow,
-            expected_screened=int(
-                case["expected_screened"]
-            ),
-            expected_randomized=int(
-                case["expected_randomized"]
-            ),
-            expected_difference=int(
-                case["expected_difference"]
-            ),
+            expected_screened=expected_screened,
+            expected_randomized=expected_randomized,
+            expected_difference=expected_difference,
             expected_result=expected
         )
+
 
         if mismatch is None:
             actual = expected
