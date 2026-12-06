@@ -104,9 +104,36 @@ MOCK_EVALUATION_CASES = [
         ],
         "EVIDENCE_MISMATCH",
         "FAIL",
+
         id="non_randomized_comparison"
+    ),
+    pytest.param(
+        [
+            {
+                "role": "SCREENED",
+                "sections": {
+                    "abstract": [150],
+                    "methods": [150],
+                    "results": [140]
+                },
+                "result": "POTENTIAL_DISCREPANCY"
+            },
+            {
+                "role": "RANDOMIZED",
+                "sections": {
+                    "abstract": [80],
+                    "methods": [80],
+                    "results": [80]
+                },
+                "result": "CONSISTENT"
+            }
+        ],
+        "CONSISTENT",
+        "PASS",
+        id="mixed_participant_roles"
     )
 ]
+
 
 
 
