@@ -3920,6 +3920,87 @@ def detect_two_arm_allocation_consistency(findings):
 
 
 
+def get_population_clause(finding):
+    """
+    Identify the clause associated with a specific
+    participant count using its numerical position.
+    """
+
+    context = finding["context"]
+
+    separator_pattern = (
+        r'\b(?:whereas|while|however)\b'
+    )
+
+    separators = list(
+        re.finditer(
+            separator_pattern,
+            context,
+            flags=re.IGNORECASE
+        )
+    )
+
+    # Preserve the original context when no
+    # contrast separator is present.
+    if not separators:
+        return context.lower()
+
+    clause_spans = []
+    start = 0
+
+    for separator in separators:
+
+        clause_spans.append(
+            (start, separator.start())
+        )
+
+        start = separator.end()
+
+    clause_spans.append(
+        (start, len(context))
+    )
+
+    # Prefer the exact numerical position captured
+    # during participant count extraction.
+    match_start = finding.get("match_start")
+
+    if isinstance(match_start, int):
+
+        for start, end in clause_spans:
+
+            if start <= match_start < end:
+
+                return context[start:end].strip().lower()
+
+    # Fallback for findings without position metadata.
+    matching_clauses = []
+
+    for start, end in clause_spans:
+
+        clause = context[start:end]
+
+        numbers = re.findall(
+            SAMPLE_NUMBER_PATTERN,
+            clause
+        )
+
+        if any(
+            int(number.replace(",", ""))
+            == finding["numeric_value"]
+            for number in numbers
+        ):
+
+            matching_clauses.append(clause)
+
+    if len(matching_clauses) == 1:
+
+        return matching_clauses[0].strip().lower()
+
+    # Avoid guessing when clause attribution
+    # cannot be established reliably.
+    return context.lower()
+
+
 def has_conflicting_population_context(
     screened_finding,
     randomized_finding
@@ -3940,8 +4021,15 @@ def has_conflicting_population_context(
         r'(?:study|trial|cohort|population)\b'
     ]
 
-    screened_context = screened_finding["context"].lower()
-    randomized_context = randomized_finding["context"].lower()
+
+    screened_context = get_population_clause(
+        screened_finding
+    )
+
+    randomized_context = get_population_clause(
+        randomized_finding
+    )
+
 
     def matches_patterns(context, patterns):
 
@@ -4056,14 +4144,25 @@ def detect_screening_to_randomization_flow(findings):
                 if randomized_finding["role"] != "RANDOMIZED":
                     continue
 
+
                 if (
                     screened_finding["context"]
                     == randomized_finding["context"]
                 ):
+
+                    # Reject explicitly conflicting
+                    # populations within the same sentence.
+                    if has_conflicting_population_context(
+                        screened_finding,
+                        randomized_finding
+                    ):
+                        continue
+
                     return build_flow(
                         screened_finding,
                         randomized_finding
                     )
+
 
     # ---------------------------------------------
     # 2. Same-section, separate-sentence comparison
@@ -4121,6 +4220,9 @@ def detect_screening_to_randomization_flow(findings):
                 screened_findings[0],
                 randomized_findings[0]
             )
+
+    return None
+
 
 
 
