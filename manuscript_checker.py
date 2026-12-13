@@ -3917,7 +3917,75 @@ def detect_two_arm_allocation_consistency(findings):
             }
 
     return None
- 
+
+
+
+def has_conflicting_population_context(
+    screened_finding,
+    randomized_finding
+):
+    """
+    Identify explicitly different study populations
+    in screening-to-randomization comparisons.
+    """
+
+    independent_patterns = [
+        r'\b(?:independent|separate|unrelated)\s+'
+        r'(?:(?:pilot|feasibility|clinical|validation)\s+)?'
+        r'(?:study|trial|cohort|population)\b'
+    ]
+
+    main_study_patterns = [
+        r'\b(?:main|primary|current|present)\s+'
+        r'(?:study|trial|cohort|population)\b'
+    ]
+
+    screened_context = screened_finding["context"].lower()
+    randomized_context = randomized_finding["context"].lower()
+
+    def matches_patterns(context, patterns):
+
+        return any(
+            re.search(pattern, context)
+            for pattern in patterns
+        )
+
+    screened_independent = matches_patterns(
+        screened_context,
+        independent_patterns
+    )
+
+    randomized_independent = matches_patterns(
+        randomized_context,
+        independent_patterns
+    )
+
+    screened_main = matches_patterns(
+        screened_context,
+        main_study_patterns
+    )
+
+    randomized_main = matches_patterns(
+        randomized_context,
+        main_study_patterns
+    )
+
+    return (
+        (
+            screened_independent
+            and not screened_main
+            and randomized_main
+            and not randomized_independent
+        )
+        or
+        (
+            randomized_independent
+            and not randomized_main
+            and screened_main
+            and not screened_independent
+        )
+    )
+
 
 def detect_screening_to_randomization_flow(findings):
     """
@@ -4028,16 +4096,32 @@ def detect_screening_to_randomization_flow(findings):
         }
 
         # Avoid pairing ambiguous participant counts.
+
+        # Avoid pairing ambiguous participant counts.
         if (
             len(screened_values) == 1
             and len(randomized_values) == 1
         ):
+
+            # Avoid comparing explicitly different
+            # study populations.
+            conflicting_population = any(
+                has_conflicting_population_context(
+                    screened_finding,
+                    randomized_finding
+                )
+                for screened_finding in screened_findings
+                for randomized_finding in randomized_findings
+            )
+
+            if conflicting_population:
+                continue
+
             return build_flow(
                 screened_findings[0],
                 randomized_findings[0]
             )
 
-    return None
 
 
 def evaluate_sample_size_consistency(
