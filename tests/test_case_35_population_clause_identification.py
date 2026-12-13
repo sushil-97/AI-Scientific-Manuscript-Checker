@@ -299,6 +299,7 @@ def test_population_clause_ambiguous_fallback(
         )
     ]
 )
+
 def test_population_clause_invalid_position(
     match_start
 ):
@@ -319,7 +320,4 @@ def test_population_clause_invalid_position(
     assert result == (
         "100 participants were randomized."
     )
-
-
-    assert result == expected_clause
 
