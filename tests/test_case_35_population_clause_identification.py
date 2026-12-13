@@ -178,5 +178,90 @@ def test_population_clause_positional_metadata(
 
     result = get_population_clause(finding)
 
+
+
+
+
+@pytest.mark.parametrize(
+    "context, numeric_value, expected_clause",
+    [
+        pytest.param(
+            "100 participants were screened whereas "
+            "100 participants were randomized.",
+            100,
+            "100 participants were screened whereas "
+            "100 participants were randomized.",
+            id="ambiguous_two_clauses"
+        ),
+
+        pytest.param(
+            "100 participants were screened whereas "
+            "100 participants were randomized while "
+            "100 participants were analyzed.",
+            100,
+            "100 participants were screened whereas "
+            "100 participants were randomized while "
+            "100 participants were analyzed.",
+            id="ambiguous_three_clauses"
+        ),
+
+        pytest.param(
+            "150 participants were screened whereas "
+            "100 participants were randomized.",
+            200,
+            "150 participants were screened whereas "
+            "100 participants were randomized.",
+            id="numeric_value_not_found"
+        ),
+
+        pytest.param(
+            "150 participants were screened from "
+            "150 eligible volunteers whereas "
+            "100 participants were randomized.",
+            150,
+            "150 participants were screened from "
+            "150 eligible volunteers",
+            id="repeated_count_within_one_clause"
+        ),
+
+        pytest.param(
+            "In an independent feasibility study, "
+            "100 participants were screened whereas "
+            "in the main study, "
+            "100 participants were randomized.",
+            100,
+            "in an independent feasibility study, "
+            "100 participants were screened whereas "
+            "in the main study, "
+            "100 participants were randomized.",
+            id="ambiguous_population_attribution"
+        ),
+
+        pytest.param(
+            "150 participants were screened whereas "
+            "120 participants were eligible while "
+            "100 participants were randomized.",
+            120,
+            "120 participants were eligible",
+            id="unique_count_across_three_clauses"
+        )
+    ]
+)
+def test_population_clause_ambiguous_fallback(
+    context,
+    numeric_value,
+    expected_clause
+):
+
+    finding = {
+        "context": context,
+        "numeric_value": numeric_value
+    }
+
+    result = get_population_clause(finding)
+
+    assert result == expected_clause
+
+
     assert result == expected_clause
 
