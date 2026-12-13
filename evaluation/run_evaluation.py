@@ -111,7 +111,8 @@ for case in cases:
             "EVAL_006",
             "EVAL_007",
             "EVAL_013",
-            "EVAL_014"
+            "EVAL_014",
+            "EVAL_016"
         ]:
             print(
                 f"DEBUG {case_id} screening_flow:",
