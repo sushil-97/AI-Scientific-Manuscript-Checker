@@ -366,3 +366,88 @@ def test_population_clause_position_value_consistency(
 
     assert result == expected_clause
 
+
+
+
+@pytest.mark.parametrize(
+    "context, numeric_value, match_start, expected_clause",
+    [
+        pytest.param(
+            "100 participants were screened whereas "
+            "100 participants were randomized.",
+            100,
+            False,
+            "100 participants were screened whereas "
+            "100 participants were randomized.",
+            id="boolean_false_position"
+        ),
+
+        pytest.param(
+            " 100 participants were screened whereas "
+            "100 participants were randomized.",
+            100,
+            True,
+            " 100 participants were screened whereas "
+            "100 participants were randomized.",
+            id="boolean_true_position"
+        ),
+
+        pytest.param(
+            "150 participants were screened whereas "
+            "150 participants were randomized.",
+            150,
+            1,
+            "150 participants were screened whereas "
+            "150 participants were randomized.",
+            id="position_inside_number_second_digit"
+        ),
+
+        pytest.param(
+            "150 participants were screened whereas "
+            "150 participants were randomized.",
+            150,
+            2,
+            "150 participants were screened whereas "
+            "150 participants were randomized.",
+            id="position_inside_number_third_digit"
+        ),
+
+        pytest.param(
+            "150 participants were screened whereas "
+            "150 participants were randomized.",
+            150,
+            3,
+            "150 participants were screened whereas "
+            "150 participants were randomized.",
+            id="position_points_to_whitespace"
+        ),
+
+        pytest.param(
+            "150 participants were screened whereas "
+            "150 participants were randomized.",
+            150,
+            4,
+            "150 participants were screened whereas "
+            "150 participants were randomized.",
+            id="position_points_to_letter"
+        )
+    ]
+)
+def test_population_clause_position_boundaries(
+    context,
+    numeric_value,
+    match_start,
+    expected_clause
+):
+
+    finding = {
+        "context": context,
+        "numeric_value": numeric_value,
+        "match_start": match_start
+    }
+
+    result = get_population_clause(finding)
+
+    assert result == expected_clause
+
+
