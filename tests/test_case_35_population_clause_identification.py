@@ -451,3 +451,124 @@ def test_population_clause_position_boundaries(
     assert result == expected_clause
 
 
+
+@pytest.mark.parametrize(
+    "context, numeric_value, position_expression, "
+    "occurrence, expected_clause",
+    [
+        pytest.param(
+            "1,500 participants were screened whereas "
+            "1,000 participants were randomized.",
+            1500,
+            None,
+            None,
+            "1,500 participants were screened",
+            id="formatted_screened_count"
+        ),
+
+        pytest.param(
+            "1,500 participants were screened whereas "
+            "1,000 participants were randomized.",
+            1000,
+            None,
+            None,
+            "1,000 participants were randomized.",
+            id="formatted_randomized_count"
+        ),
+
+        pytest.param(
+            "100,000 participants were screened whereas "
+            "10,000 participants were randomized.",
+            100000,
+            None,
+            None,
+            "100,000 participants were screened",
+            id="six_digit_participant_count"
+        ),
+
+        pytest.param(
+            "1,000,000 participants were screened whereas "
+            "100,000 participants were randomized.",
+            1000000,
+            None,
+            None,
+            "1,000,000 participants were screened",
+            id="million_participant_count"
+        ),
+
+        pytest.param(
+            "1,500 participants were screened whereas "
+            "1,500 participants were randomized.",
+            1500,
+            "1,500",
+            "last",
+            "1,500 participants were randomized.",
+            id="identical_formatted_counts_with_position"
+        ),
+
+        pytest.param(
+            "1,500 participants were screened whereas "
+            "1,500 participants were randomized.",
+            1500,
+            None,
+            None,
+            "1,500 participants were screened whereas "
+            "1,500 participants were randomized.",
+            id="identical_formatted_counts_without_position"
+        ),
+
+        pytest.param(
+            "1,500 participants were screened whereas "
+            "1,500 participants were randomized.",
+            1500,
+            ",",
+            "first",
+            "1,500 participants were screened whereas "
+            "1,500 participants were randomized.",
+            id="position_points_to_comma"
+        ),
+
+        pytest.param(
+            "1,500 participants were screened whereas "
+            "1,000 participants were randomized.",
+            1000,
+            "1,500",
+            "first",
+            "1,000 participants were randomized.",
+            id="incorrect_formatted_number_position"
+        )
+    ]
+)
+def test_population_clause_formatted_numbers(
+    context,
+    numeric_value,
+    position_expression,
+    occurrence,
+    expected_clause
+):
+
+    finding = {
+        "context": context,
+        "numeric_value": numeric_value
+    }
+
+    if position_expression is not None:
+
+        if occurrence == "last":
+
+            match_start = context.rindex(
+                position_expression
+            )
+
+        else:
+
+            match_start = context.index(
+                position_expression
+            )
+
+        finding["match_start"] = match_start
+
+    result = get_population_clause(finding)
+
+    assert result == expected_clause
+
