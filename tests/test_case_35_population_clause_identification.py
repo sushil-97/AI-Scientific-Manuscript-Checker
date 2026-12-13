@@ -321,3 +321,48 @@ def test_population_clause_invalid_position(
         "100 participants were randomized."
     )
 
+
+
+@pytest.mark.parametrize(
+    "numeric_value, position_value, expected_clause",
+    [
+        pytest.param(
+            100,
+            150,
+            "100 participants were randomized.",
+            id="incorrect_position_first_clause"
+        ),
+
+        pytest.param(
+            150,
+            100,
+            "150 participants were screened",
+            id="incorrect_position_second_clause"
+        )
+    ]
+)
+def test_population_clause_position_value_consistency(
+    numeric_value,
+    position_value,
+    expected_clause
+):
+
+    context = (
+        "150 participants were screened whereas "
+        "100 participants were randomized."
+    )
+
+    match_start = context.index(
+        str(position_value)
+    )
+
+    finding = {
+        "context": context,
+        "numeric_value": numeric_value,
+        "match_start": match_start
+    }
+
+    result = get_population_clause(finding)
+
+    assert result == expected_clause
+
