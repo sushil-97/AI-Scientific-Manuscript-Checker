@@ -92,3 +92,73 @@ def test_classify_identical_participant_count_roles():
 
     assert second_finding["role"] == "RANDOMIZED"
 
+
+
+def test_identical_count_extraction_positions():
+
+    context = (
+        "In an independent feasibility study, "
+        "100 participants were screened for eligibility, "
+        "whereas in the main study, "
+        "100 participants were randomized into "
+        "intervention and control groups."
+    )
+
+    sections = {
+        "methods": context
+    }
+
+    findings = extract_sample_sizes(sections)
+
+    assert len(findings) == 2
+
+    findings = sorted(
+        findings,
+        key=lambda finding: finding["match_start"]
+    )
+
+    first_finding = findings[0]
+
+    second_finding = findings[1]
+
+    expected_first_position = context.index("100")
+
+    expected_second_position = context.rindex("100")
+
+    assert first_finding["match_start"] == (
+        expected_first_position
+    )
+
+    assert second_finding["match_start"] == (
+        expected_second_position
+    )
+
+    assert first_finding["expression_start"] == (
+        expected_first_position
+    )
+
+    assert second_finding["expression_start"] == (
+        expected_second_position
+    )
+
+    assert (
+        first_finding["match_start"]
+        != second_finding["match_start"]
+    )
+
+    for finding in findings:
+
+        start = finding["match_start"]
+
+        assert context[start:start + 3] == "100"
+
+        expression_start = finding["expression_start"]
+
+        expression = finding["expression"]
+
+        assert context[
+            expression_start:
+            expression_start + len(expression)
+        ] == expression
+
+
