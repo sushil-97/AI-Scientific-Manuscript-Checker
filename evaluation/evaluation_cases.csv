@@ -13,6 +13,8 @@ EVAL_011,Previous study discrepancy alongside consistent current study,randomize
 EVAL_012,Previous study consistency alongside current study discrepancy,randomized_consistency,POTENTIAL_DISCREPANCY,,,,120,120,110,True
 EVAL_013,Screening flow with intermediate eligibility count,screening_flow,INFORMATIONAL_ONLY,150,100,50,,,,False
 EVAL_014,Unrelated participant populations,screening_flow,NOT_EVALUATED,,,,,,,False
+EVAL_015,Valid feasibility study screening flow,screening_flow,INFORMATIONAL_ONLY,120,80,40,,,,False
+
 
 
 
