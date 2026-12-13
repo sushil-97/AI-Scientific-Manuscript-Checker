@@ -263,5 +263,63 @@ def test_population_clause_ambiguous_fallback(
     assert result == expected_clause
 
 
+
+
+@pytest.mark.parametrize(
+    "match_start",
+    [
+        pytest.param(
+            -1,
+            id="negative_position"
+        ),
+
+        pytest.param(
+            999,
+            id="position_outside_context"
+        ),
+
+        pytest.param(
+            None,
+            id="null_position"
+        ),
+
+        pytest.param(
+            "0",
+            id="string_position"
+        ),
+
+        pytest.param(
+            10.5,
+            id="floating_point_position"
+        ),
+
+        pytest.param(
+            31,
+            id="position_inside_separator"
+        )
+    ]
+)
+def test_population_clause_invalid_position(
+    match_start
+):
+
+    context = (
+        "150 participants were screened whereas "
+        "100 participants were randomized."
+    )
+
+    finding = {
+        "context": context,
+        "numeric_value": 100,
+        "match_start": match_start
+    }
+
+    result = get_population_clause(finding)
+
+    assert result == (
+        "100 participants were randomized."
+    )
+
+
     assert result == expected_clause
 
