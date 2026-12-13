@@ -3962,15 +3962,34 @@ def get_population_clause(finding):
 
     # Prefer the exact numerical position captured
     # during participant count extraction.
+
+    # Validate the numerical position before using
+    # it for population clause attribution.
     match_start = finding.get("match_start")
 
-    if isinstance(match_start, int):
+    if type(match_start) is int:
 
-        for start, end in clause_spans:
+        for number_match in re.finditer(
+            SAMPLE_NUMBER_PATTERN,
+            context
+        ):
 
-            if start <= match_start < end:
+            if number_match.start() != match_start:
+                continue
 
-                return context[start:end].strip().lower()
+            matched_value = int(
+                number_match.group().replace(",", "")
+            )
+
+            if matched_value != finding["numeric_value"]:
+                continue
+
+            for start, end in clause_spans:
+
+                if start <= match_start < end:
+
+                    return context[start:end].strip().lower()
+
 
     # Fallback for findings without position metadata.
     matching_clauses = []
