@@ -43,3 +43,38 @@ def test_mismatched_input_lengths():
             ["POTENTIAL_DISCREPANCY", "CONSISTENT"],
             ["POTENTIAL_DISCREPANCY"],
         )
+
+def test_mixed_classification_confusion_matrix():
+    expected = [
+        "POTENTIAL_DISCREPANCY",
+        "POTENTIAL_DISCREPANCY",
+        "CONSISTENT",
+        "CONSISTENT",
+        "POTENTIAL_DISCREPANCY",
+        "CONSISTENT",
+        "NOT_EVALUATED",
+    ]
+
+    predicted = [
+        "POTENTIAL_DISCREPANCY",
+        "POTENTIAL_DISCREPANCY",
+        "CONSISTENT",
+        "POTENTIAL_DISCREPANCY",
+        "CONSISTENT",
+        "NOT_EVALUATED",
+        "CONSISTENT",
+    ]
+
+    result = calculate_confusion_matrix(
+        expected, predicted
+    )
+
+    assert result == {
+        "TP": 2,
+        "TN": 1,
+        "FP": 1,
+        "FN": 1,
+        "ABSTENTION": 2,
+    }
+
+    assert sum(result.values()) == len(expected)
