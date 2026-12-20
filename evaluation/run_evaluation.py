@@ -6,6 +6,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from manuscript_checker import analyze_manuscript
+from evaluation.metrics import calculate_evaluation_metrics
 
 
 
@@ -302,6 +303,11 @@ for item in evaluation_results:
 
     expected_classifications.append(item["expected"])
     predicted_classifications.append(raw_prediction)
+    
+evaluation_metrics = calculate_evaluation_metrics(
+    expected_classifications,
+    predicted_classifications
+)
     
 print("\nDETECTOR-WISE EVALUATION")
 
