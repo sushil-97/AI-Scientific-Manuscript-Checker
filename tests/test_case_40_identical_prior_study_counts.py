@@ -1,3 +1,5 @@
+import pytest
+
 from manuscript_checker import (
     extract_sample_sizes,
     add_sample_size_roles,
@@ -54,3 +56,73 @@ def test_identical_prior_and_current_study_counts():
     assert is_prior_study_finding(
         current_finding
     ) is False
+
+
+@pytest.mark.parametrize(
+    "context, expected_result",
+    [
+        pytest.param(
+            "In a previous study, "
+            "100 participants were randomized.",
+            True,
+            id="previous_study"
+        ),
+        pytest.param(
+            "In a prior study, "
+            "100 participants were randomized.",
+            True,
+            id="prior_study"
+        ),
+        pytest.param(
+            "In an earlier study, "
+            "100 participants were randomized.",
+            True,
+            id="earlier_study"
+        ),
+        pytest.param(
+            "In a previous clinical trial, "
+            "100 participants were randomized.",
+            True,
+            id="previous_clinical_trial"
+        ),
+        pytest.param(
+            "In the current study, "
+            "100 participants were randomized.",
+            False,
+            id="current_study"
+        ),
+        pytest.param(
+            "In the present study, "
+            "100 participants were randomized.",
+            False,
+            id="present_study"
+        ),
+        pytest.param(
+            "In this study, "
+            "100 participants were randomized.",
+            False,
+            id="this_study"
+        ),
+        pytest.param(
+            "A total of 100 participants "
+            "were randomized.",
+            False,
+            id="no_study_indicator"
+        )
+    ]
+)
+def test_prior_study_terminology(
+    context,
+    expected_result
+):
+
+    finding = {
+        "section": "methods",
+        "numeric_value": 100,
+        "context": context,
+        "match_start": context.index("100")
+    }
+
+    result = is_prior_study_finding(finding)
+
+    assert result is expected_result
