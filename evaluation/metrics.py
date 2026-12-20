@@ -153,7 +153,8 @@ def calculate_coverage_metrics(confusion_matrix):
 
 def calculate_evaluation_metrics(expected, predicted):
     confusion_matrix = calculate_confusion_matrix(
-        expected, predicted
+        expected,
+        predicted
     )
 
     performance = calculate_performance_metrics(
@@ -164,12 +165,18 @@ def calculate_evaluation_metrics(expected, predicted):
         confusion_matrix
     )
 
+    abstention = calculate_abstention_metrics(
+        expected,
+        predicted
+    )
+
     return {
         "confusion_matrix": confusion_matrix,
         "performance": performance,
         "coverage": coverage,
+        "abstention": abstention
     }
-
+    
 def calculate_abstention_metrics(expected, predicted):
     if len(expected) != len(predicted):
         raise ValueError(
