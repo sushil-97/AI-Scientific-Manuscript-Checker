@@ -126,3 +126,132 @@ def test_prior_study_terminology(
     result = is_prior_study_finding(finding)
 
     assert result is expected_result
+
+
+
+@pytest.mark.parametrize(
+    "context, numeric_value, occurrence, expected_result",
+    [
+        pytest.param(
+            "In a previous study, "
+            "100 participants were screened whereas "
+            "in the current study, "
+            "100 participants were randomized.",
+            100,
+            "first",
+            True,
+            id="identical_counts_prior_first"
+        ),
+        pytest.param(
+            "In a previous study, "
+            "100 participants were screened whereas "
+            "in the current study, "
+            "100 participants were randomized.",
+            100,
+            "last",
+            False,
+            id="identical_counts_current_last"
+        ),
+        pytest.param(
+            "In the current study, "
+            "100 participants were randomized whereas "
+            "in a previous study, "
+            "100 participants were screened.",
+            100,
+            "first",
+            False,
+            id="reversed_current_first"
+        ),
+        pytest.param(
+            "In the current study, "
+            "100 participants were randomized whereas "
+            "in a previous study, "
+            "100 participants were screened.",
+            100,
+            "last",
+            True,
+            id="reversed_prior_last"
+        ),
+        pytest.param(
+            "In a previous study, "
+            "1,500 participants were screened whereas "
+            "in the current study, "
+            "1,500 participants were randomized.",
+            1500,
+            "first",
+            True,
+            id="formatted_prior_count"
+        ),
+        pytest.param(
+            "In a previous study, "
+            "1,500 participants were screened whereas "
+            "in the current study, "
+            "1,500 participants were randomized.",
+            1500,
+            "last",
+            False,
+            id="formatted_current_count"
+        ),
+        pytest.param(
+            "In a previous study, "
+            "150 participants were screened whereas "
+            "in the current study, "
+            "100 participants were randomized.",
+            150,
+            None,
+            True,
+            id="unique_prior_count_without_position"
+        ),
+        pytest.param(
+            "In a previous study, "
+            "150 participants were screened whereas "
+            "in the current study, "
+            "100 participants were randomized.",
+            100,
+            None,
+            False,
+            id="unique_current_count_without_position"
+        ),
+        pytest.param(
+            "In a previous study, "
+            "100 participants were screened whereas "
+            "in the current study, "
+            "100 participants were randomized.",
+            100,
+            None,
+            False,
+            id="ambiguous_count_without_position"
+        )
+    ]
+)
+def test_prior_study_positional_boundaries(
+    context,
+    numeric_value,
+    occurrence,
+    expected_result
+):
+
+    finding = {
+        "section": "methods",
+        "numeric_value": numeric_value,
+        "context": context
+    }
+
+    expression = f"{numeric_value:,}"
+
+    if occurrence == "first":
+
+        finding["match_start"] = (
+            context.index(expression)
+        )
+
+    elif occurrence == "last":
+
+        finding["match_start"] = (
+            context.rindex(expression)
+        )
+
+    result = is_prior_study_finding(finding)
+
+    assert result is expected_result
+
