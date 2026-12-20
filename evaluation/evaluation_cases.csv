@@ -16,7 +16,7 @@ EVAL_014,Unrelated participant populations,screening_flow,NOT_EVALUATED,,,,,,,Fa
 EVAL_015,Valid feasibility study screening flow,screening_flow,INFORMATIONAL_ONLY,120,80,40,,,,False
 EVAL_016,Same sentence unrelated participant populations,screening_flow,NOT_EVALUATED,,,,,,,False
 EVAL_017,Identical participant counts across unrelated populations,screening_flow,NOT_EVALUATED,,,,,,,False
-
+EVAL_018,Identical participant counts across previous and current studies,screening_flow,NOT_EVALUATED,,,,,,,False
 
 
 
