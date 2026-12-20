@@ -11,21 +11,19 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 @pytest.fixture(scope="module")
 def evaluation_report(tmp_path_factory):
-    report_dir = tmp_path_factory.mktemp("evaluation_report")
-    report_path = report_dir / "evaluation_report.json"
-
-    generated_report = (
-        PROJECT_ROOT
-        / "evaluation"
-        / "reports"
-        / "evaluation_report.json"
+    report_dir = tmp_path_factory.mktemp(
+        "json_evaluation_report"
     )
+
+    report_path = report_dir / "evaluation_report.json"
 
     result = subprocess.run(
         [
             sys.executable,
             "-m",
-            "evaluation.run_evaluation"
+            "evaluation.run_evaluation",
+            "--report-dir",
+            str(report_dir)
         ],
         cwd=PROJECT_ROOT,
         capture_output=True,
@@ -36,11 +34,7 @@ def evaluation_report(tmp_path_factory):
         result.stdout + result.stderr
     )
 
-    assert generated_report.exists()
-
-    report_path.write_bytes(
-        generated_report.read_bytes()
-    )
+    assert report_path.exists()
 
     with open(
         report_path,
