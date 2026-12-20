@@ -175,10 +175,17 @@ for case in cases:
 
     
         # Preserve raw classification before evidence validation
+    # Preserve raw classification before evidence validation
     raw_prediction = None
 
     if detector == "randomized_consistency":
         raw_prediction = actual
+
+    elif detector == "screening_flow":
+        if screening_flow is None:
+            raw_prediction = "NOT_EVALUATED"
+        else:
+            raw_prediction = screening_flow.get("interpretation")
     # Validate randomized-count evidence when expected counts are provided
     if detector == "randomized_consistency":
     
