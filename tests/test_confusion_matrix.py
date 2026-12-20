@@ -78,3 +78,41 @@ def test_mixed_classification_confusion_matrix():
     }
 
     assert sum(result.values()) == len(expected)
+
+
+def calculate_performance_metrics(confusion_matrix):
+    tp = confusion_matrix["TP"]
+    tn = confusion_matrix["TN"]
+    fp = confusion_matrix["FP"]
+    fn = confusion_matrix["FN"]
+
+    precision = (
+        tp / (tp + fp)
+        if (tp + fp) > 0
+        else 0.0
+    )
+
+    recall = (
+        tp / (tp + fn)
+        if (tp + fn) > 0
+        else 0.0
+    )
+
+    f1_score = (
+        2 * precision * recall / (precision + recall)
+        if (precision + recall) > 0
+        else 0.0
+    )
+
+    accuracy = (
+        (tp + tn) / (tp + tn + fp + fn)
+        if (tp + tn + fp + fn) > 0
+        else 0.0
+    )
+
+    return {
+        "precision": precision,
+        "recall": recall,
+        "f1_score": f1_score,
+        "accuracy": accuracy,
+    }
