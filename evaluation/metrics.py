@@ -150,3 +150,22 @@ def calculate_coverage_metrics(confusion_matrix):
         "coverage": coverage,
         "abstention_rate": abstention_rate,
     }
+
+def calculate_evaluation_metrics(expected, predicted):
+    confusion_matrix = calculate_confusion_matrix(
+        expected, predicted
+    )
+
+    performance = calculate_performance_metrics(
+        confusion_matrix
+    )
+
+    coverage = calculate_coverage_metrics(
+        confusion_matrix
+    )
+
+    return {
+        "confusion_matrix": confusion_matrix,
+        "performance": performance,
+        "coverage": coverage,
+    }
