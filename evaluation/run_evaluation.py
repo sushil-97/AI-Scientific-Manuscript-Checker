@@ -40,6 +40,13 @@ parser.add_argument(
     help="Optional path to a custom evaluation CSV file"
 )
 
+parser.add_argument(
+    "--report-dir",
+    type=Path,
+    default=None,
+    help="Optional output directory for evaluation reports"
+)
+
 args = parser.parse_args()
 
 if args.csv is not None:
@@ -611,7 +618,11 @@ evaluation_report = {
     "case_results": evaluation_results
 }
 
-REPORT_DIR = BASE_DIR / "reports"
+REPORT_DIR = (
+    args.report_dir
+    if args.report_dir is not None
+    else BASE_DIR / "reports"
+)
 
 REPORT_DIR.mkdir(
     parents=True,
