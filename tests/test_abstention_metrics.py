@@ -1,7 +1,12 @@
+import sys
+from pathlib import Path
+
 import pytest
 
-from evaluation.metrics import calculate_abstention_metrics
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(PROJECT_ROOT))
 
+from evaluation.metrics import calculate_abstention_metrics
 
 def test_correct_abstention():
     result = calculate_abstention_metrics(
