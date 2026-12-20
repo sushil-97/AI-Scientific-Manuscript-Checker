@@ -10,23 +10,20 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 
 @pytest.fixture(scope="module")
-def csv_evaluation_report():
-    report_path = (
-        PROJECT_ROOT
-        / "evaluation"
-        / "reports"
-        / "evaluation_report.csv"
+def csv_evaluation_report(tmp_path_factory):
+    report_dir = tmp_path_factory.mktemp(
+        "csv_evaluation_report"
     )
 
-    # Remove any previous report to verify fresh generation
-    if report_path.exists():
-        report_path.unlink()
+    report_path = report_dir / "evaluation_report.csv"
 
     result = subprocess.run(
         [
             sys.executable,
             "-m",
-            "evaluation.run_evaluation"
+            "evaluation.run_evaluation",
+            "--report-dir",
+            str(report_dir)
         ],
         cwd=PROJECT_ROOT,
         capture_output=True,
