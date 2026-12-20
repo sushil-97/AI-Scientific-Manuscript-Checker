@@ -318,6 +318,7 @@ confusion = evaluation_metrics["confusion_matrix"]
 performance = evaluation_metrics["performance"]
 coverage = evaluation_metrics["coverage"]
 abstention = evaluation_metrics["abstention"]
+applicability = evaluation_metrics["applicability"]
 
 print("\nCONFUSION MATRIX")
 print(f"True Positives:  {confusion['TP']}")
@@ -359,6 +360,55 @@ print(
     f"Unexpected Evaluations: "
     f"{abstention['unexpected_evaluations']}"
 )
+
+print("\nAPPLICABILITY-AWARE EVALUATION")
+
+print(
+    f"Applicable Cases: "
+    f"{applicability['applicable_cases']}"
+)
+
+print(
+    f"Non-Applicable Cases: "
+    f"{applicability['non_applicable_cases']}"
+)
+
+print(
+    f"Evaluated Applicable Cases: "
+    f"{applicability['evaluated_applicable_cases']}"
+)
+
+print(
+    f"Missed Applicable Cases: "
+    f"{applicability['missed_applicable_cases']}"
+)
+
+print(
+    f"Correctly Abstained Cases: "
+    f"{applicability['correctly_abstained_cases']}"
+)
+
+print(
+    f"Unexpected Evaluations: "
+    f"{applicability['unexpected_evaluations']}"
+)
+
+if applicability["applicable_cases"] > 0:
+    print(
+        f"Applicable Coverage: "
+        f"{applicability['applicable_coverage']:.2%}"
+    )
+else:
+    print("Applicable Coverage: N/A")
+
+if applicability["non_applicable_cases"] > 0:
+    print(
+        f"Correct Abstention Rate: "
+        f"{applicability['correct_abstention_rate']:.2%}"
+    )
+else:
+    print("Correct Abstention Rate: N/A")
+    
 print(f"\nExcluded Metric Cases: {len(excluded_metric_cases)}")
 
 if excluded_metric_cases:
