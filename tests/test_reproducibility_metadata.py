@@ -92,6 +92,10 @@ def test_reproducibility_metadata_structure(
         "machine_architecture",
         "evaluation_dataset",
         "dataset_sha256",
+        "manuscript_dataset_sha256",
+        "manuscript_fingerprints",
+        "manuscript_count",
+        "missing_manuscript_count",
         "dataset_case_count",
         "detectors"
     }
