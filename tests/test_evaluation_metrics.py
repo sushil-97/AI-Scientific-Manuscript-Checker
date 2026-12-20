@@ -94,6 +94,7 @@ def test_unified_evaluation_metrics_output_structure():
         "performance",
         "coverage",
         "abstention",
+        "applicability",
     }
 
 def test_unified_evaluation_abstention_breakdown():
