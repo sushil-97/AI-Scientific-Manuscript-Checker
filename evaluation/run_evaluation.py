@@ -636,7 +636,38 @@ print(
     f"\nJSON evaluation report saved to: {JSON_REPORT_PATH}",
     flush=True
 )
+# Generate structured CSV evaluation report
+CSV_REPORT_PATH = REPORT_DIR / "evaluation_report.csv"
 
+csv_fieldnames = [
+    "case_id",
+    "detector",
+    "expected",
+    "raw_prediction",
+    "actual",
+    "status"
+]
+
+with open(
+    CSV_REPORT_PATH,
+    "w",
+    encoding="utf-8",
+    newline=""
+) as report_file:
+
+    writer = csv.DictWriter(
+        report_file,
+        fieldnames=csv_fieldnames
+    )
+
+    writer.writeheader()
+
+    writer.writerows(evaluation_results)
+
+print(
+    f"\nCSV evaluation report saved to: {CSV_REPORT_PATH}",
+    flush=True
+)
 if failed_cases:
     raise SystemExit(
         f"Evaluation failed for: {', '.join(failed_cases)}"
