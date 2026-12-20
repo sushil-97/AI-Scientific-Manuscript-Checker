@@ -21,6 +21,7 @@ import csv
 import json
 import platform
 import hashlib
+import subprocess
 from datetime import datetime, timezone
 
 
@@ -618,9 +619,32 @@ for detector, counts in detector_results.items():
 
 print("=" * 85, flush=True)
 
+# Retrieve the current Git commit identifier
+def get_git_commit_sha():
+    try:
+        result = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            cwd=PROJECT_ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=10
+        )
+
+        commit_sha = result.stdout.strip()
+
+        return commit_sha or None
+
+    except (
+        OSError,
+        subprocess.SubprocessError
+    ):
+        return None
+        
 # Capture evaluation reproducibility metadata
 evaluation_metadata = {
     "report_schema_version": "1.0",
+    "git_commit_sha": get_git_commit_sha(),
     "generated_at_utc": datetime.now(
         timezone.utc
     ).isoformat(),
