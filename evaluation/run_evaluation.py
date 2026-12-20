@@ -288,7 +288,23 @@ print(f"Passed: {passed}")
 print(f"Failed: {len(failed_cases)}")
 print(f"Pass Rate: {pass_rate:.2f}%")
 
+# Prepare classification inputs for evaluation metrics
+expected_classifications = []
+predicted_classifications = []
+excluded_metric_cases = []
+
+for item in evaluation_results:
+    raw_prediction = item.get("raw_prediction")
+
+    if raw_prediction is None:
+        excluded_metric_cases.append(item["case_id"])
+        continue
+
+    expected_classifications.append(item["expected"])
+    predicted_classifications.append(raw_prediction)
+    
 print("\nDETECTOR-WISE EVALUATION")
+
 print("-" * 85)
 
 detector_results = {}
