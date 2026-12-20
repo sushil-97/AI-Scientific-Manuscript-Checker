@@ -368,6 +368,66 @@ for item in evaluation_results:
     if item["status"] == "PASS":
         detector_results[detector]["passed"] += 1
 
+# Calculate detector-wise quantitative metrics
+print("\nDETECTOR-WISE QUANTITATIVE METRICS")
+print("-" * 85)
+
+for detector_name in sorted(detector_results):
+    detector_expected = []
+    detector_predicted = []
+    detector_excluded = []
+
+    for item in evaluation_results:
+        if item["detector"] != detector_name:
+            continue
+
+        raw_prediction = item.get("raw_prediction")
+
+        if raw_prediction is None:
+            detector_excluded.append(item["case_id"])
+            continue
+
+        detector_expected.append(item["expected"])
+        detector_predicted.append(raw_prediction)
+
+    detector_metrics = calculate_evaluation_metrics(
+        detector_expected,
+        detector_predicted
+    )
+
+    confusion = detector_metrics["confusion_matrix"]
+    performance = detector_metrics["performance"]
+    coverage = detector_metrics["coverage"]
+
+    print(f"\nDetector: {detector_name}")
+
+    print(f"True Positives:  {confusion['TP']}")
+    print(f"True Negatives:  {confusion['TN']}")
+    print(f"False Positives: {confusion['FP']}")
+    print(f"False Negatives: {confusion['FN']}")
+    print(f"Abstentions:     {confusion['ABSTENTION']}")
+
+    print(f"Precision: {performance['precision']:.2%}")
+    print(f"Recall:    {performance['recall']:.2%}")
+    print(f"F1-score:  {performance['f1_score']:.2%}")
+    print(f"Accuracy:  {performance['accuracy']:.2%}")
+
+    print(f"Total Metric Cases: {coverage['total_cases']}")
+    print(f"Evaluated Cases:    {coverage['evaluated_cases']}")
+    print(f"Abstained Cases:    {coverage['abstained_cases']}")
+    print(f"Coverage:           {coverage['coverage']:.2%}")
+    print(f"Abstention Rate:    {coverage['abstention_rate']:.2%}")
+
+    print(f"Excluded Metric Cases: {len(detector_excluded)}")
+
+    if detector_excluded:
+        print(
+            "Excluded Case IDs: "
+            + ", ".join(detector_excluded)
+        )
+
+    print("-" * 85)
+
 for detector, counts in detector_results.items():
     detector_pass_rate = (
         counts["passed"] / counts["total"]
