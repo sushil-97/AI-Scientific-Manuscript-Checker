@@ -513,7 +513,7 @@ for detector_name in sorted(detector_results):
         f"{abstention['unexpected_evaluations']}"
     )
 
-        print("\nAPPLICABILITY-AWARE EVALUATION")
+    print("\nAPPLICABILITY-AWARE EVALUATION")
 
     print(
         f"Applicable Cases: "
