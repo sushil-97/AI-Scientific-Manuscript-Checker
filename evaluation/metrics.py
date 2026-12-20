@@ -170,11 +170,17 @@ def calculate_evaluation_metrics(expected, predicted):
         predicted
     )
 
+    applicability = calculate_applicability_metrics(
+        expected,
+        predicted
+    )
+
     return {
         "confusion_matrix": confusion_matrix,
         "performance": performance,
         "coverage": coverage,
-        "abstention": abstention
+        "abstention": abstention,
+        "applicability": applicability
     }
     
 def calculate_abstention_metrics(expected, predicted):
