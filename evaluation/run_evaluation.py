@@ -77,6 +77,7 @@ print("Evaluation cases loaded:", len(cases))
 
 failed_cases = []
 evaluation_results = []
+manuscript_fingerprints = {}
 for case in cases:
     case_id = case["case_id"]
     expected = case["expected_result"]
@@ -92,6 +93,7 @@ for case in cases:
     )
 
     if not manuscript_path.exists():
+        manuscript_fingerprints[case_id] = None
         print(
             f"{case_id} | FAIL: Manuscript file missing",
             flush=True
@@ -109,7 +111,11 @@ for case in cases:
         })
     
         continue
-
+    
+    # Generate SHA-256 fingerprint for the manuscript
+    manuscript_fingerprints[case_id] = hashlib.sha256(
+        manuscript_path.read_bytes()
+    ).hexdigest()
     result = analyze_manuscript(str(manuscript_path))
     
 
@@ -640,7 +646,20 @@ def get_git_commit_sha():
         subprocess.SubprocessError
     ):
         return None
-        
+
+
+# Generate combined manuscript dataset fingerprint
+manuscript_manifest = json.dumps(
+    manuscript_fingerprints,
+    sort_keys=True,
+    separators=(",", ":"),
+    ensure_ascii=False
+)
+
+manuscript_dataset_sha256 = hashlib.sha256(
+    manuscript_manifest.encode("utf-8")
+).hexdigest()
+
 # Capture evaluation reproducibility metadata
 evaluation_metadata = {
     "report_schema_version": "1.0",
@@ -655,6 +674,13 @@ evaluation_metadata = {
     "machine_architecture": platform.machine(),
     "evaluation_dataset": CSV_PATH.name,
     "dataset_sha256": dataset_sha256,
+    "manuscript_dataset_sha256": manuscript_dataset_sha256,
+    "manuscript_fingerprints": manuscript_fingerprints,
+    "manuscript_count": len(manuscript_fingerprints),
+    "missing_manuscript_count": sum(
+        fingerprint is None
+        for fingerprint in manuscript_fingerprints.values()
+    ),
     "dataset_case_count": len(cases),
     "detectors": sorted(detector_results.keys())
 }
