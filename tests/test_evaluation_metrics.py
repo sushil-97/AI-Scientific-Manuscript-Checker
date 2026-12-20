@@ -176,3 +176,141 @@ def test_unified_evaluation_without_abstentions():
     assert result["confusion_matrix"]["ABSTENTION"] == 0
     assert result["coverage"]["abstained_cases"] == 0
     assert result["coverage"]["coverage"] == 1.0
+
+def test_unified_applicability_metrics():
+    expected = [
+        "POTENTIAL_DISCREPANCY",
+        "CONSISTENT",
+        "POTENTIAL_DISCREPANCY",
+        "NOT_EVALUATED",
+        "NOT_EVALUATED"
+    ]
+
+    predicted = [
+        "POTENTIAL_DISCREPANCY",
+        "CONSISTENT",
+        "NOT_EVALUATED",
+        "NOT_EVALUATED",
+        "CONSISTENT"
+    ]
+
+    result = calculate_evaluation_metrics(
+        expected,
+        predicted
+    )
+
+    applicability = result["applicability"]
+
+    assert applicability["applicable_cases"] == 3
+    assert applicability["non_applicable_cases"] == 2
+    assert applicability["evaluated_applicable_cases"] == 2
+    assert applicability["missed_applicable_cases"] == 1
+    assert applicability["correctly_abstained_cases"] == 1
+    assert applicability["unexpected_evaluations"] == 1
+    assert applicability["applicable_coverage"] == 2 / 3
+    assert applicability["correct_abstention_rate"] == 0.5
+
+
+def test_unified_applicability_abstention_consistency():
+    expected = [
+        "POTENTIAL_DISCREPANCY",
+        "CONSISTENT",
+        "NOT_EVALUATED",
+        "NOT_EVALUATED"
+    ]
+
+    predicted = [
+        "NOT_EVALUATED",
+        "NOT_EVALUATED",
+        "NOT_EVALUATED",
+        "CONSISTENT"
+    ]
+
+    result = calculate_evaluation_metrics(
+        expected,
+        predicted
+    )
+
+    applicability = result["applicability"]
+    abstention = result["abstention"]
+
+    assert applicability["missed_applicable_cases"] == (
+        abstention["missed_positive_evaluations"]
+        + abstention["missed_negative_evaluations"]
+    )
+
+    assert applicability["correctly_abstained_cases"] == (
+        abstention["correct_abstentions"]
+    )
+
+    assert applicability["unexpected_evaluations"] == (
+        abstention["unexpected_evaluations"]
+    )
+
+
+def test_unified_applicability_coverage_consistency():
+    expected = [
+        "CONSISTENT",
+        "POTENTIAL_DISCREPANCY",
+        "CONSISTENT",
+        "NOT_EVALUATED"
+    ]
+
+    predicted = [
+        "CONSISTENT",
+        "CONSISTENT",
+        "NOT_EVALUATED",
+        "NOT_EVALUATED"
+    ]
+
+    result = calculate_evaluation_metrics(
+        expected,
+        predicted
+    )
+
+    applicability = result["applicability"]
+    coverage = result["coverage"]
+    confusion = result["confusion_matrix"]
+
+    assert (
+        applicability["applicable_cases"]
+        + applicability["non_applicable_cases"]
+    ) == coverage["total_cases"]
+
+    assert applicability["evaluated_applicable_cases"] == (
+        coverage["evaluated_cases"]
+    )
+
+    assert applicability["evaluated_applicable_cases"] == (
+        confusion["TP"]
+        + confusion["TN"]
+        + confusion["FP"]
+        + confusion["FN"]
+    )
+
+
+def test_unified_perfect_applicable_coverage():
+    expected = [
+        "CONSISTENT",
+        "POTENTIAL_DISCREPANCY",
+        "NOT_EVALUATED",
+        "NOT_EVALUATED"
+    ]
+
+    predicted = [
+        "CONSISTENT",
+        "POTENTIAL_DISCREPANCY",
+        "NOT_EVALUATED",
+        "NOT_EVALUATED"
+    ]
+
+    result = calculate_evaluation_metrics(
+        expected,
+        predicted
+    )
+
+    assert result["coverage"]["coverage"] == 0.5
+    assert result["applicability"]["applicable_coverage"] == 1.0
+    assert result["applicability"]["correct_abstention_rate"] == 1.0
+    assert result["applicability"]["missed_applicable_cases"] == 0
+    assert result["performance"]["accuracy"] == 1.0
