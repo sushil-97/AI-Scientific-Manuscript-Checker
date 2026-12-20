@@ -17,6 +17,8 @@ EVAL_015,Valid feasibility study screening flow,screening_flow,INFORMATIONAL_ONL
 EVAL_016,Same sentence unrelated participant populations,screening_flow,NOT_EVALUATED,,,,,,,False
 EVAL_017,Identical participant counts across unrelated populations,screening_flow,NOT_EVALUATED,,,,,,,False
 EVAL_018,Identical participant counts across previous and current studies,screening_flow,NOT_EVALUATED,,,,,,,False
+EVAL_019,Genuine screening discrepancy alongside previous study evidence,screening_flow,POTENTIAL_DISCREPANCY,80,100,-20,,,,False
+
 
 
 
