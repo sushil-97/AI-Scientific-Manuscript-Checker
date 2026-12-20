@@ -27,4 +27,15 @@ jobs:
           pytest -v 
 
       - name: Run manuscript evaluation
-        run: python evaluation/run_evaluation.py
+        run: python -m evaluation.run_evaluation
+
+      - name: Upload evaluation reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: manuscript-evaluation-reports
+          path: |
+            evaluation/reports/evaluation_report.json
+            evaluation/reports/evaluation_report.csv
+          retention-days: 30
+          if-no-files-found: error
