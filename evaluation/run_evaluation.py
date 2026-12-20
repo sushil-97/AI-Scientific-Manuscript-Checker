@@ -18,7 +18,7 @@ from evaluation.validators import (
 
 
 import csv
-
+import json
 
 
 
@@ -439,6 +439,7 @@ for item in evaluation_results:
     if item["status"] == "PASS":
         detector_results[detector]["passed"] += 1
 
+detector_metrics_report = {}
 # Calculate detector-wise quantitative metrics
 print("\nDETECTOR-WISE QUANTITATIVE METRICS")
 print("-" * 85)
@@ -465,6 +466,16 @@ for detector_name in sorted(detector_results):
         detector_expected,
         detector_predicted
     )
+    detector_metrics_report[detector_name] = {
+        "total_cases": detector_results[detector_name]["total"],
+        "passed_cases": detector_results[detector_name]["passed"],
+        "failed_cases": (
+            detector_results[detector_name]["total"]
+            - detector_results[detector_name]["passed"]
+        ),
+        "metrics": detector_metrics,
+        "excluded_metric_cases": detector_excluded
+    }
 
     confusion = detector_metrics["confusion_matrix"]
     performance = detector_metrics["performance"]
@@ -584,6 +595,47 @@ for detector, counts in detector_results.items():
     )
 
 print("=" * 85, flush=True)
+
+# Generate structured JSON evaluation report
+evaluation_report = {
+    "summary": {
+        "total_cases": total,
+        "passed_cases": passed,
+        "failed_cases": len(failed_cases),
+        "pass_rate": pass_rate / 100
+    },
+    "overall_metrics": evaluation_metrics,
+    "detector_metrics": detector_metrics_report,
+    "excluded_metric_cases": excluded_metric_cases,
+    "failed_case_ids": failed_cases,
+    "case_results": evaluation_results
+}
+
+REPORT_DIR = BASE_DIR / "reports"
+
+REPORT_DIR.mkdir(
+    parents=True,
+    exist_ok=True
+)
+
+JSON_REPORT_PATH = REPORT_DIR / "evaluation_report.json"
+
+with open(
+    JSON_REPORT_PATH,
+    "w",
+    encoding="utf-8"
+) as report_file:
+    json.dump(
+        evaluation_report,
+        report_file,
+        indent=4,
+        ensure_ascii=False
+    )
+
+print(
+    f"\nJSON evaluation report saved to: {JSON_REPORT_PATH}",
+    flush=True
+)
 
 if failed_cases:
     raise SystemExit(
