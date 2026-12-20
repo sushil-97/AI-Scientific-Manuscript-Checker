@@ -120,3 +120,33 @@ def calculate_performance_metrics(confusion_matrix):
         "f1_score": f1_score,
         "accuracy": accuracy,
     }
+
+def calculate_coverage_metrics(confusion_matrix):
+    tp = confusion_matrix["TP"]
+    tn = confusion_matrix["TN"]
+    fp = confusion_matrix["FP"]
+    fn = confusion_matrix["FN"]
+    abstention = confusion_matrix["ABSTENTION"]
+
+    evaluated = tp + tn + fp + fn
+    total = evaluated + abstention
+
+    coverage = (
+        evaluated / total
+        if total > 0
+        else 0.0
+    )
+
+    abstention_rate = (
+        abstention / total
+        if total > 0
+        else 0.0
+    )
+
+    return {
+        "total_cases": total,
+        "evaluated_cases": evaluated,
+        "abstained_cases": abstention,
+        "coverage": coverage,
+        "abstention_rate": abstention_rate,
+    }
