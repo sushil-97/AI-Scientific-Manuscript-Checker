@@ -95,3 +95,83 @@ def test_unified_evaluation_metrics_output_structure():
         "coverage",
         "abstention",
     }
+
+def test_unified_evaluation_abstention_breakdown():
+    expected = [
+        "NOT_EVALUATED",
+        "POTENTIAL_DISCREPANCY",
+        "CONSISTENT",
+        "NOT_EVALUATED",
+        "CONSISTENT",
+        "POTENTIAL_DISCREPANCY"
+    ]
+
+    predicted = [
+        "NOT_EVALUATED",
+        "NOT_EVALUATED",
+        "NOT_EVALUATED",
+        "CONSISTENT",
+        "CONSISTENT",
+        "POTENTIAL_DISCREPANCY"
+    ]
+
+    result = calculate_evaluation_metrics(
+        expected,
+        predicted
+    )
+
+    assert result["abstention"] == {
+        "correct_abstentions": 1,
+        "missed_positive_evaluations": 1,
+        "missed_negative_evaluations": 1,
+        "unexpected_evaluations": 1
+    }
+
+
+def test_unified_abstention_count_consistency():
+    expected = [
+        "NOT_EVALUATED",
+        "POTENTIAL_DISCREPANCY",
+        "CONSISTENT",
+        "NOT_EVALUATED",
+        "CONSISTENT"
+    ]
+
+    predicted = [
+        "NOT_EVALUATED",
+        "NOT_EVALUATED",
+        "NOT_EVALUATED",
+        "POTENTIAL_DISCREPANCY",
+        "CONSISTENT"
+    ]
+
+    result = calculate_evaluation_metrics(
+        expected,
+        predicted
+    )
+
+    total_abstentions = sum(
+        result["abstention"].values()
+    )
+
+    assert total_abstentions == 4
+    assert total_abstentions == result["confusion_matrix"]["ABSTENTION"]
+    assert total_abstentions == result["coverage"]["abstained_cases"]
+
+
+def test_unified_evaluation_without_abstentions():
+    result = calculate_evaluation_metrics(
+        ["CONSISTENT", "POTENTIAL_DISCREPANCY"],
+        ["CONSISTENT", "POTENTIAL_DISCREPANCY"]
+    )
+
+    assert result["abstention"] == {
+        "correct_abstentions": 0,
+        "missed_positive_evaluations": 0,
+        "missed_negative_evaluations": 0,
+        "unexpected_evaluations": 0
+    }
+
+    assert result["confusion_matrix"]["ABSTENTION"] == 0
+    assert result["coverage"]["abstained_cases"] == 0
+    assert result["coverage"]["coverage"] == 1.0
