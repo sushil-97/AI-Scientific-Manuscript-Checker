@@ -208,3 +208,59 @@ def calculate_abstention_metrics(expected, predicted):
                 abstention_metrics["missed_negative_evaluations"] += 1
 
     return abstention_metrics
+
+def calculate_applicability_metrics(expected, predicted):
+    if len(expected) != len(predicted):
+        raise ValueError(
+            "Expected and predicted classifications must have equal lengths"
+        )
+
+    applicable_cases = 0
+    non_applicable_cases = 0
+    evaluated_applicable_cases = 0
+    missed_applicable_cases = 0
+    correctly_abstained_cases = 0
+    unexpected_evaluations = 0
+
+    for expected_label, predicted_label in zip(expected, predicted):
+        expected_normalized = normalize_classification(expected_label)
+        predicted_normalized = normalize_classification(predicted_label)
+
+        if expected_normalized == "ABSTENTION":
+            non_applicable_cases += 1
+
+            if predicted_normalized == "ABSTENTION":
+                correctly_abstained_cases += 1
+            else:
+                unexpected_evaluations += 1
+
+        else:
+            applicable_cases += 1
+
+            if predicted_normalized == "ABSTENTION":
+                missed_applicable_cases += 1
+            else:
+                evaluated_applicable_cases += 1
+
+    applicable_coverage = (
+        evaluated_applicable_cases / applicable_cases
+        if applicable_cases > 0
+        else 0.0
+    )
+
+    correct_abstention_rate = (
+        correctly_abstained_cases / non_applicable_cases
+        if non_applicable_cases > 0
+        else 0.0
+    )
+
+    return {
+        "applicable_cases": applicable_cases,
+        "non_applicable_cases": non_applicable_cases,
+        "evaluated_applicable_cases": evaluated_applicable_cases,
+        "missed_applicable_cases": missed_applicable_cases,
+        "correctly_abstained_cases": correctly_abstained_cases,
+        "unexpected_evaluations": unexpected_evaluations,
+        "applicable_coverage": applicable_coverage,
+        "correct_abstention_rate": correct_abstention_rate
+    }
