@@ -419,6 +419,7 @@ for detector_name in sorted(detector_results):
     confusion = detector_metrics["confusion_matrix"]
     performance = detector_metrics["performance"]
     coverage = detector_metrics["coverage"]
+    abstention = detector_metrics["abstention"]
 
     print(f"\nDetector: {detector_name}")
 
@@ -438,6 +439,28 @@ for detector_name in sorted(detector_results):
     print(f"Abstained Cases:    {coverage['abstained_cases']}")
     print(f"Coverage:           {coverage['coverage']:.2%}")
     print(f"Abstention Rate:    {coverage['abstention_rate']:.2%}")
+
+    print("\nDETAILED ABSTENTION ANALYSIS")
+
+    print(
+        f"Correct Abstentions: "
+        f"{abstention['correct_abstentions']}"
+    )
+
+    print(
+        f"Missed Positive Evaluations: "
+        f"{abstention['missed_positive_evaluations']}"
+    )
+
+    print(
+        f"Missed Negative Evaluations: "
+        f"{abstention['missed_negative_evaluations']}"
+    )
+
+    print(
+        f"Unexpected Evaluations: "
+        f"{abstention['unexpected_evaluations']}"
+    )
 
     print(f"Excluded Metric Cases: {len(detector_excluded)}")
 
