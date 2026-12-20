@@ -93,4 +93,5 @@ def test_unified_evaluation_metrics_output_structure():
         "confusion_matrix",
         "performance",
         "coverage",
+        "abstention",
     }
