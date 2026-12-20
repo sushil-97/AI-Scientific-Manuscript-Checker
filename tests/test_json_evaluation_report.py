@@ -50,6 +50,7 @@ def test_json_report_creation(evaluation_report):
 
 def test_json_report_top_level_structure(evaluation_report):
     assert set(evaluation_report.keys()) == {
+        "metadata",
         "summary",
         "overall_metrics",
         "detector_metrics",
