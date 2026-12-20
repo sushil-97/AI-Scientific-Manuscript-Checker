@@ -169,3 +169,35 @@ def calculate_evaluation_metrics(expected, predicted):
         "performance": performance,
         "coverage": coverage,
     }
+
+def calculate_abstention_metrics(expected, predicted):
+    if len(expected) != len(predicted):
+        raise ValueError(
+            "Expected and predicted classifications must have equal lengths"
+        )
+
+    abstention_metrics = {
+        "correct_abstentions": 0,
+        "missed_positive_evaluations": 0,
+        "missed_negative_evaluations": 0,
+        "unexpected_evaluations": 0
+    }
+
+    for expected_label, predicted_label in zip(expected, predicted):
+        expected_normalized = normalize_classification(expected_label)
+        predicted_normalized = normalize_classification(predicted_label)
+
+        if expected_normalized == "ABSTENTION":
+            if predicted_normalized == "ABSTENTION":
+                abstention_metrics["correct_abstentions"] += 1
+            else:
+                abstention_metrics["unexpected_evaluations"] += 1
+
+        elif predicted_normalized == "ABSTENTION":
+            if expected_normalized == "POSITIVE":
+                abstention_metrics["missed_positive_evaluations"] += 1
+
+            elif expected_normalized == "NEGATIVE":
+                abstention_metrics["missed_negative_evaluations"] += 1
+
+    return abstention_metrics
