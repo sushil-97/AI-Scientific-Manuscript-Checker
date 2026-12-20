@@ -19,7 +19,8 @@ from evaluation.validators import (
 
 import csv
 import json
-
+import platform
+from datetime import datetime, timezone
 
 
 
@@ -603,8 +604,25 @@ for detector, counts in detector_results.items():
 
 print("=" * 85, flush=True)
 
+# Capture evaluation reproducibility metadata
+evaluation_metadata = {
+    "report_schema_version": "1.0",
+    "generated_at_utc": datetime.now(
+        timezone.utc
+    ).isoformat(),
+    "python_version": platform.python_version(),
+    "python_implementation": platform.python_implementation(),
+    "operating_system": platform.system(),
+    "operating_system_release": platform.release(),
+    "machine_architecture": platform.machine(),
+    "evaluation_dataset": CSV_PATH.name,
+    "dataset_case_count": len(cases),
+    "detectors": sorted(detector_results.keys())
+}
+
 # Generate structured JSON evaluation report
 evaluation_report = {
+    "metadata": evaluation_metadata,
     "summary": {
         "total_cases": total,
         "passed_cases": passed,
