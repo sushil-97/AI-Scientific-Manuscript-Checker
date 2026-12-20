@@ -317,6 +317,7 @@ print("-" * 85)
 confusion = evaluation_metrics["confusion_matrix"]
 performance = evaluation_metrics["performance"]
 coverage = evaluation_metrics["coverage"]
+abstention = evaluation_metrics["abstention"]
 
 print("\nCONFUSION MATRIX")
 print(f"True Positives:  {confusion['TP']}")
@@ -337,7 +338,27 @@ print(f"Evaluated Cases:    {coverage['evaluated_cases']}")
 print(f"Abstained Cases:    {coverage['abstained_cases']}")
 print(f"Coverage:           {coverage['coverage']:.2%}")
 print(f"Abstention Rate:    {coverage['abstention_rate']:.2%}")
+print("\nDETAILED ABSTENTION ANALYSIS")
 
+print(
+    f"Correct Abstentions: "
+    f"{abstention['correct_abstentions']}"
+)
+
+print(
+    f"Missed Positive Evaluations: "
+    f"{abstention['missed_positive_evaluations']}"
+)
+
+print(
+    f"Missed Negative Evaluations: "
+    f"{abstention['missed_negative_evaluations']}"
+)
+
+print(
+    f"Unexpected Evaluations: "
+    f"{abstention['unexpected_evaluations']}"
+)
 print(f"\nExcluded Metric Cases: {len(excluded_metric_cases)}")
 
 if excluded_metric_cases:
