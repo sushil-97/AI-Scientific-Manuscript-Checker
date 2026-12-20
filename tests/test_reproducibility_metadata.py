@@ -1,0 +1,297 @@
+import csv
+import hashlib
+import json
+import platform
+import subprocess
+import sys
+
+from datetime import datetime, timezone, timedelta
+from pathlib import Path
+
+import pytest
+
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+DATASET_PATH = (
+    PROJECT_ROOT
+    / "evaluation"
+    / "evaluation_cases.csv"
+)
+
+
+@pytest.fixture(scope="module")
+def reproducibility_report(tmp_path_factory):
+    report_dir = tmp_path_factory.mktemp(
+        "reproducibility_metadata"
+    )
+
+    started_at = datetime.now(timezone.utc)
+
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "evaluation.run_evaluation",
+            "--report-dir",
+            str(report_dir)
+        ],
+        cwd=PROJECT_ROOT,
+        capture_output=True,
+        text=True
+    )
+
+    finished_at = datetime.now(timezone.utc)
+
+    assert result.returncode == 0, (
+        result.stdout + result.stderr
+    )
+
+    report_path = report_dir / "evaluation_report.json"
+
+    assert report_path.exists()
+
+    with open(
+        report_path,
+        "r",
+        encoding="utf-8"
+    ) as report_file:
+        report = json.load(report_file)
+
+    return {
+        "report": report,
+        "started_at": started_at,
+        "finished_at": finished_at
+    }
+
+
+def test_reproducibility_metadata_exists(
+    reproducibility_report
+):
+    report = reproducibility_report["report"]
+
+    assert "metadata" in report
+    assert isinstance(report["metadata"], dict)
+
+
+def test_reproducibility_metadata_structure(
+    reproducibility_report
+):
+    metadata = (
+        reproducibility_report["report"]["metadata"]
+    )
+
+    assert set(metadata.keys()) == {
+        "report_schema_version",
+        "generated_at_utc",
+        "python_version",
+        "python_implementation",
+        "operating_system",
+        "operating_system_release",
+        "machine_architecture",
+        "evaluation_dataset",
+        "dataset_sha256",
+        "dataset_case_count",
+        "detectors"
+    }
+
+
+def test_report_schema_version(
+    reproducibility_report
+):
+    metadata = (
+        reproducibility_report["report"]["metadata"]
+    )
+
+    assert metadata["report_schema_version"] == "1.0"
+
+
+def test_metadata_timestamp_validity(
+    reproducibility_report
+):
+    metadata = (
+        reproducibility_report["report"]["metadata"]
+    )
+
+    timestamp = datetime.fromisoformat(
+        metadata["generated_at_utc"]
+    )
+
+    assert isinstance(timestamp, datetime)
+    assert timestamp.tzinfo is not None
+
+
+def test_metadata_timestamp_uses_utc(
+    reproducibility_report
+):
+    metadata = (
+        reproducibility_report["report"]["metadata"]
+    )
+
+    timestamp = datetime.fromisoformat(
+        metadata["generated_at_utc"]
+    )
+
+    assert timestamp.utcoffset() == timedelta(0)
+
+
+def test_metadata_timestamp_matches_execution(
+    reproducibility_report
+):
+    metadata = (
+        reproducibility_report["report"]["metadata"]
+    )
+
+    timestamp = datetime.fromisoformat(
+        metadata["generated_at_utc"]
+    )
+
+    assert (
+        reproducibility_report["started_at"]
+        <= timestamp
+        <= reproducibility_report["finished_at"]
+    )
+
+
+def test_metadata_python_version(
+    reproducibility_report
+):
+    metadata = (
+        reproducibility_report["report"]["metadata"]
+    )
+
+    assert metadata["python_version"] == (
+        platform.python_version()
+    )
+
+
+def test_metadata_python_implementation(
+    reproducibility_report
+):
+    metadata = (
+        reproducibility_report["report"]["metadata"]
+    )
+
+    assert metadata["python_implementation"] == (
+        platform.python_implementation()
+    )
+
+
+def test_metadata_operating_system(
+    reproducibility_report
+):
+    metadata = (
+        reproducibility_report["report"]["metadata"]
+    )
+
+    assert metadata["operating_system"] == (
+        platform.system()
+    )
+
+
+def test_metadata_operating_system_release(
+    reproducibility_report
+):
+    metadata = (
+        reproducibility_report["report"]["metadata"]
+    )
+
+    assert metadata["operating_system_release"] == (
+        platform.release()
+    )
+
+
+def test_metadata_machine_architecture(
+    reproducibility_report
+):
+    metadata = (
+        reproducibility_report["report"]["metadata"]
+    )
+
+    assert metadata["machine_architecture"] == (
+        platform.machine()
+    )
+
+
+def test_metadata_dataset_filename(
+    reproducibility_report
+):
+    metadata = (
+        reproducibility_report["report"]["metadata"]
+    )
+
+    assert metadata["evaluation_dataset"] == (
+        DATASET_PATH.name
+    )
+
+
+def test_metadata_dataset_fingerprint(
+    reproducibility_report
+):
+    metadata = (
+        reproducibility_report["report"]["metadata"]
+    )
+
+    expected_fingerprint = hashlib.sha256(
+        DATASET_PATH.read_bytes()
+    ).hexdigest()
+
+    assert metadata["dataset_sha256"] == (
+        expected_fingerprint
+    )
+
+
+def test_metadata_dataset_case_count(
+    reproducibility_report
+):
+    metadata = (
+        reproducibility_report["report"]["metadata"]
+    )
+
+    with open(
+        DATASET_PATH,
+        "r",
+        encoding="utf-8",
+        newline=""
+    ) as dataset_file:
+
+        expected_case_count = len(
+            list(csv.DictReader(dataset_file))
+        )
+
+    assert metadata["dataset_case_count"] == (
+        expected_case_count
+    )
+
+
+def test_metadata_case_count_consistency(
+    reproducibility_report
+):
+    report = reproducibility_report["report"]
+    metadata = report["metadata"]
+
+    assert metadata["dataset_case_count"] == (
+        report["summary"]["total_cases"]
+    )
+
+    assert metadata["dataset_case_count"] == len(
+        report["case_results"]
+    )
+
+
+def test_metadata_detector_consistency(
+    reproducibility_report
+):
+    report = reproducibility_report["report"]
+    metadata = report["metadata"]
+
+    expected_detectors = sorted({
+        case["detector"]
+        for case in report["case_results"]
+    })
+
+    assert metadata["detectors"] == expected_detectors
+
+    assert metadata["detectors"] == sorted(
+        report["detector_metrics"].keys()
+    )
