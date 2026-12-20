@@ -6,12 +6,12 @@ from evaluation.metrics import calculate_confusion_matrix
 @pytest.mark.parametrize(
     "expected,predicted,metric",
     [
-        ("POSITIVE", "POSITIVE", "TP"),
-        ("NEGATIVE", "NEGATIVE", "TN"),
-        ("NEGATIVE", "POSITIVE", "FP"),
-        ("POSITIVE", "NEGATIVE", "FN"),
-        ("POSITIVE", "NOT_EVALUATED", "ABSTENTION"),
-        ("NOT_EVALUATED", "NEGATIVE", "ABSTENTION"),
+        ("POTENTIAL_DISCREPANCY", "POTENTIAL_DISCREPANCY", "TP"),
+        ("CONSISTENT", "CONSISTENT", "TN"),
+        ("CONSISTENT", "POTENTIAL_DISCREPANCY", "FP"),
+        ("POTENTIAL_DISCREPANCY", "CONSISTENT", "FN"),
+        ("POTENTIAL_DISCREPANCY", "NOT_EVALUATED", "ABSTENTION"),
+        ("NOT_EVALUATED", "CONSISTENT", "ABSTENTION"),
     ],
 )
 def test_individual_confusion_matrix_counts(
@@ -40,6 +40,6 @@ def test_empty_confusion_matrix():
 def test_mismatched_input_lengths():
     with pytest.raises(ValueError):
         calculate_confusion_matrix(
-            ["POSITIVE", "NEGATIVE"],
-            ["POSITIVE"],
+            ["POTENTIAL_DISCREPANCY", "CONSISTENT"],
+            ["POTENTIAL_DISCREPANCY"],
         )
