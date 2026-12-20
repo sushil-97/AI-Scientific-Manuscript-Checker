@@ -308,7 +308,46 @@ evaluation_metrics = calculate_evaluation_metrics(
     expected_classifications,
     predicted_classifications
 )
-    
+
+
+# Display quantitative evaluation metrics
+print("\nQUANTITATIVE EVALUATION METRICS")
+print("-" * 85)
+
+confusion = evaluation_metrics["confusion_matrix"]
+performance = evaluation_metrics["performance"]
+coverage = evaluation_metrics["coverage"]
+
+print("\nCONFUSION MATRIX")
+print(f"True Positives:  {confusion['TP']}")
+print(f"True Negatives:  {confusion['TN']}")
+print(f"False Positives: {confusion['FP']}")
+print(f"False Negatives: {confusion['FN']}")
+print(f"Abstentions:     {confusion['ABSTENTION']}")
+
+print("\nCLASSIFICATION PERFORMANCE")
+print(f"Precision: {performance['precision']:.2%}")
+print(f"Recall:    {performance['recall']:.2%}")
+print(f"F1-score:  {performance['f1_score']:.2%}")
+print(f"Accuracy:  {performance['accuracy']:.2%}")
+
+print("\nEVALUATION COVERAGE")
+print(f"Total Metric Cases: {coverage['total_cases']}")
+print(f"Evaluated Cases:    {coverage['evaluated_cases']}")
+print(f"Abstained Cases:    {coverage['abstained_cases']}")
+print(f"Coverage:           {coverage['coverage']:.2%}")
+print(f"Abstention Rate:    {coverage['abstention_rate']:.2%}")
+
+print(f"\nExcluded Metric Cases: {len(excluded_metric_cases)}")
+
+if excluded_metric_cases:
+    print(
+        "Excluded Case IDs: "
+        + ", ".join(excluded_metric_cases)
+    )
+
+print("-" * 85)
+
 print("\nDETECTOR-WISE EVALUATION")
 
 print("-" * 85)
