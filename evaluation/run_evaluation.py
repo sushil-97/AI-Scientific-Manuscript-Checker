@@ -20,6 +20,7 @@ from evaluation.validators import (
 import csv
 import json
 import platform
+import hashlib
 from datetime import datetime, timezone
 
 
@@ -55,8 +56,21 @@ if args.csv is not None:
 
 
 # Load evaluation labels
-with open(CSV_PATH, "r", encoding="utf-8") as file:
-    cases = list(csv.DictReader(file))
+# Read and fingerprint the evaluation dataset
+dataset_bytes = CSV_PATH.read_bytes()
+
+dataset_sha256 = hashlib.sha256(
+    dataset_bytes
+).hexdigest()
+
+cases = list(
+    csv.DictReader(
+        dataset_bytes.decode("utf-8").splitlines(
+            keepends=True
+        )
+    )
+)
+
 
 print("Evaluation cases loaded:", len(cases))
 
@@ -616,6 +630,7 @@ evaluation_metadata = {
     "operating_system_release": platform.release(),
     "machine_architecture": platform.machine(),
     "evaluation_dataset": CSV_PATH.name,
+    "dataset_sha256": dataset_sha256,
     "dataset_case_count": len(cases),
     "detectors": sorted(detector_results.keys())
 }
