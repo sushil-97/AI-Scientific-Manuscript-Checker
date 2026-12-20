@@ -3743,36 +3743,18 @@ def is_prior_study_reference(context):
         for pattern in prior_study_patterns
     )
  
+
 def is_prior_study_finding(finding):
     """
     Determine whether a specific participant count
     belongs to a previous study.
 
-    Conservative first version: supports explicit
-    prior/current clauses separated by contrast words.
+    Use positional metadata to identify the relevant
+    population clause, including identical counts
+    reported across previous and current studies.
     """
 
-    context = finding["context"].lower()
-    value = finding["numeric_value"]
-
-    # Split sentences that contrast previous and current studies.
-    clauses = re.split(
-        r'\b(?:whereas|while|however)\b',
-        context
-    )
-
-    # Only attribute a count when it occurs in one
-    # unambiguous clause.
-    matching_clauses = [
-        clause
-        for clause in clauses
-        if re.search(rf'\b{value}\b', clause)
-    ]
-
-    if len(matching_clauses) != 1:
-        return False
-
-    clause = matching_clauses[0]
+    clause = get_population_clause(finding)
 
     prior_patterns = [
         r'\bprevious (?:clinical )?trial\b',
@@ -3787,13 +3769,17 @@ def is_prior_study_finding(finding):
         r'\bthis study\b'
     ]
 
-    if any(re.search(p, clause) for p in current_patterns):
+    if any(
+        re.search(pattern, clause)
+        for pattern in current_patterns
+    ):
         return False
 
     return any(
-        re.search(p, clause)
-        for p in prior_patterns
+        re.search(pattern, clause)
+        for pattern in prior_patterns
     )
+
 
 def add_sample_size_roles(findings):
 
