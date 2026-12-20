@@ -79,6 +79,7 @@ for case in cases:
             "case_id": case_id,
             "expected": expected,
             "actual": "FILE_MISSING",
+            "raw_prediction": None,
             "status": "FAIL",
             "detector": detector
         })
@@ -173,7 +174,11 @@ for case in cases:
         actual = "NOT_EVALUATED"
 
     
-    
+        # Preserve raw classification before evidence validation
+    raw_prediction = None
+
+    if detector == "randomized_consistency":
+        raw_prediction = actual
     # Validate randomized-count evidence when expected counts are provided
     if detector == "randomized_consistency":
     
@@ -221,11 +226,12 @@ for case in cases:
     if status == "FAIL":
         failed_cases.append(case_id)
     evaluation_results.append({
-            "case_id": case_id,
-            "expected": expected,
-            "actual": actual,
-            "status": status,
-            "detector": detector
+        "case_id": case_id,
+        "expected": expected,
+        "actual": actual,
+        "raw_prediction": raw_prediction,
+        "status": status,
+        "detector": detector
     })
 
     print(
