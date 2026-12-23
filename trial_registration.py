@@ -74,3 +74,66 @@ def detect_trial_registration(sections):
         "registration_ids": registration_ids,
         "evidence": evidence
     }
+
+
+def evaluate_trial_registration(
+    study_characters,
+    registration_findings
+):
+    clinical_trial = study_characters.get(
+        "clinical_trial", {}
+    ).get("detected", False)
+
+    systematic_review = study_characters.get(
+        "systematic_review", {}
+    ).get("detected", False)
+
+    if systematic_review:
+
+        applicability = "NOT_APPLICABLE"
+        status = "NOT_TRIGGERED"
+        reason = (
+            "Clinical trial registration screening "
+            "is not triggered for systematic reviews."
+        )
+
+    elif not clinical_trial:
+
+        applicability = "NOT_APPLICABLE"
+        status = "NOT_TRIGGERED"
+        reason = (
+            "No clinical trial indicators were detected."
+        )
+
+    elif registration_findings["detected"]:
+
+        applicability = "APPLICABLE"
+        status = "PASS_CANDIDATE"
+        reason = (
+            "A clinical trial registration identifier "
+            "was detected. Registry verification "
+            "is still required."
+        )
+
+    else:
+
+        applicability = "APPLICABLE"
+        status = "REVIEW"
+        reason = (
+            "Clinical trial indicators were detected, "
+            "but no supported trial registration "
+            "identifier was found."
+        )
+
+    return {
+        "applicability": applicability,
+        "status": status,
+        "reason": reason,
+        "registration_detected": (
+            registration_findings["detected"]
+        ),
+        "registration_ids": (
+            registration_findings["registration_ids"]
+        ),
+        "evidence": registration_findings["evidence"]
+    }
