@@ -22,6 +22,7 @@ import json
 import platform
 import hashlib
 import subprocess
+from importlib.metadata import distributions
 from datetime import datetime, timezone
 
 
@@ -660,6 +661,26 @@ manuscript_dataset_sha256 = hashlib.sha256(
     manuscript_manifest.encode("utf-8")
 ).hexdigest()
 
+# Capture installed Python dependency versions
+def get_dependency_versions():
+    dependency_versions = {}
+
+    for distribution in distributions():
+        package_name = distribution.metadata.get("Name")
+        package_version = distribution.version
+
+        if package_name and package_version:
+            dependency_versions[package_name] = (
+                package_version
+            )
+
+    return dict(
+        sorted(
+            dependency_versions.items(),
+            key=lambda item: item[0].lower()
+        )
+    )
+
 # Capture evaluation reproducibility metadata
 evaluation_metadata = {
     "report_schema_version": "1.0",
@@ -669,6 +690,7 @@ evaluation_metadata = {
     ).isoformat(),
     "python_version": platform.python_version(),
     "python_implementation": platform.python_implementation(),
+    "dependency_versions": get_dependency_versions(),
     "operating_system": platform.system(),
     "operating_system_release": platform.release(),
     "machine_architecture": platform.machine(),
