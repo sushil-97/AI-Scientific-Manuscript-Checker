@@ -84,6 +84,7 @@ def test_reproducibility_metadata_structure(
     assert set(metadata.keys()) == {
         "report_schema_version",
         "git_commit_sha",
+        "git_working_tree_status",
         "generated_at_utc",
         "python_version",
         "python_implementation",
