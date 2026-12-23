@@ -87,6 +87,7 @@ def test_reproducibility_metadata_structure(
         "generated_at_utc",
         "python_version",
         "python_implementation",
+        "dependency_versions",
         "operating_system",
         "operating_system_release",
         "machine_architecture",
