@@ -76,6 +76,80 @@ def detect_trial_registration(sections):
     }
 
 
+def classify_registration_context(evidence):
+
+    context = evidence["context"]
+
+    identifier = evidence["registration_id"]
+
+    # Isolate the sentence containing the identifier
+    sentences = re.split(
+        r"(?<=[.!?])\s+",
+        context
+    )
+
+    sentence = next(
+        (
+            item for item in sentences
+            if identifier.lower() in item.lower()
+        ),
+        context
+    )
+
+    previous_study_patterns = [
+        r"\bprevious\s+(?:clinical\s+)?(?:trial|study)\b",
+        r"\bprior\s+(?:clinical\s+)?(?:trial|study)\b",
+        r"\bearlier\s+(?:clinical\s+)?(?:trial|study)\b",
+        r"\bpreviously published\b",
+        r"\bother trials?\b",
+        r"\bincluded trials?\b",
+        r"\bexternal trials?\b"
+    ]
+
+    current_study_patterns = [
+        r"\bthis\s+(?:clinical\s+)?(?:trial|study)\b",
+        r"\bthe present\s+(?:trial|study)\b",
+        r"\bour\s+(?:trial|study)\b",
+        r"\bthe trial was registered\b",
+        r"\bthe study was registered\b",
+        r"\bregistration number\s*:",
+        r"\btrial registration\s*:",
+        r"\bregistered as\b",
+        r"\bregistered under\b",
+        r"\bregistered with\b"
+    ]
+
+    if any(
+        re.search(
+            pattern,
+            sentence,
+            flags=re.IGNORECASE
+        )
+        for pattern in previous_study_patterns
+    ):
+        return "PREVIOUS_STUDY"
+
+    if evidence["section"] in {
+        "abstract",
+        "methods",
+        "ethics",
+        "title"
+    }:
+
+        if any(
+            re.search(
+                pattern,
+                sentence,
+                flags=re.IGNORECASE
+            )
+            for pattern in current_study_patterns
+        ):
+            return "CURRENT_STUDY_CANDIDATE"
+
+    return "UNCERTAIN"
+
+
+
 def evaluate_trial_registration(
     study_characters,
     registration_findings
@@ -88,10 +162,30 @@ def evaluate_trial_registration(
         "systematic_review", {}
     ).get("detected", False)
 
+    classified_evidence = []
+
+    for item in registration_findings["evidence"]:
+
+        classified_item = item.copy()
+
+        classified_item["context_classification"] = (
+            classify_registration_context(item)
+        )
+
+        classified_evidence.append(classified_item)
+
+    current_study_ids = list(dict.fromkeys(
+        item["registration_id"]
+        for item in classified_evidence
+        if item["context_classification"]
+        == "CURRENT_STUDY_CANDIDATE"
+    ))
+
     if systematic_review:
 
         applicability = "NOT_APPLICABLE"
         status = "NOT_TRIGGERED"
+
         reason = (
             "Clinical trial registration screening "
             "is not triggered for systematic reviews."
@@ -101,24 +195,38 @@ def evaluate_trial_registration(
 
         applicability = "NOT_APPLICABLE"
         status = "NOT_TRIGGERED"
+
         reason = (
             "No clinical trial indicators were detected."
+        )
+
+    elif current_study_ids:
+
+        applicability = "APPLICABLE"
+        status = "PASS_CANDIDATE"
+
+        reason = (
+            "A registration identifier with possible "
+            "current-study context was detected. "
+            "Registry verification is still required."
         )
 
     elif registration_findings["detected"]:
 
         applicability = "APPLICABLE"
-        status = "PASS_CANDIDATE"
+        status = "REVIEW"
+
         reason = (
-            "A clinical trial registration identifier "
-            "was detected. Registry verification "
-            "is still required."
+            "Registration identifiers were detected, "
+            "but their association with the current "
+            "study could not be established."
         )
 
     else:
 
         applicability = "APPLICABLE"
         status = "REVIEW"
+
         reason = (
             "Clinical trial indicators were detected, "
             "but no supported trial registration "
@@ -135,5 +243,6 @@ def evaluate_trial_registration(
         "registration_ids": (
             registration_findings["registration_ids"]
         ),
-        "evidence": registration_findings["evidence"]
+        "current_study_ids": current_study_ids,
+        "evidence": classified_evidence
     }
