@@ -9,6 +9,7 @@ from trial_registration import (
     detect_trial_registration,
     evaluate_trial_registration
 )
+from semantic_screening import screen_semantic_evidence
 
 # Ensure tokenizer resources are available
 nltk.download("punkt", quiet=True)
@@ -5449,7 +5450,10 @@ def build_overall_editorial_decision(
 
 
 
-def analyze_manuscript_text(full_text):
+def analyze_manuscript_text(
+    full_text,
+    enable_semantic=False
+):
     print("=" * 70)
     print("AI SCIENTIFIC MANUSCRIPT ANALYSIS (COMPLETE - 10 STAGES)")
     print("=" * 70)
@@ -5619,6 +5623,27 @@ def analyze_manuscript_text(full_text):
 
     print("✓ Overall Editorial Decision Generated !!!")
 
+        # 13. Optional Semantic Evidence Screening
+
+    semantic_screening = {
+        "status": "DISABLED",
+        "reason": "Semantic screening was not enabled."
+    }
+
+    if enable_semantic:
+
+        semantic_screening = screen_semantic_evidence(
+            sections
+        )
+
+        print(
+            "✓ Semantic Evidence Screening Completed"
+        )
+
+    manuscript_report["semantic_screening"] = (
+        semantic_screening
+    )
+
 
     return {
         "sections": sections,
@@ -5639,6 +5664,7 @@ def analyze_manuscript_text(full_text):
         "computational_subtype": computational_subtype,
         "reproducibility_results": reproducibility_results,
         "reproducibility_report": reproducibility_report,
+        "semantic_screening": semantic_screening,
         "manuscript_report": manuscript_report,
         "overall_decision": overall_decision
     }
@@ -5646,7 +5672,10 @@ def analyze_manuscript_text(full_text):
 
 
 
-def analyze_manuscript(file_path):
+def analyze_manuscript(
+    file_path,
+    enable_semantic=False
+):
     """
     Complete manuscript analysis pipeline.
 
@@ -5728,6 +5757,6 @@ def analyze_manuscript(file_path):
     # 4. RUN COMPLETE ANALYSIS ENGINE
     # ------------------------------------------------------
 
-    final_analysis = analyze_manuscript_text(full_text)
+    final_analysis = analyze_manuscript_text(full_text,enable_semantic=enable_semantic)
 
     return final_analysis
