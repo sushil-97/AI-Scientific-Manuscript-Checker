@@ -7,8 +7,11 @@ import pytest
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from trial_registration import detect_trial_registration
-
+from trial_registration import (
+    detect_trial_registration,
+    evaluate_trial_registration
+)
+from manuscript_checker import analyze_manuscript_text
 
 @pytest.mark.parametrize(
     "identifier,registry",
@@ -156,3 +159,300 @@ def test_same_identifier_across_sections():
 
     assert len(result["registration_ids"]) == 1
     assert len(result["evidence"]) == 2
+
+
+def test_registered_clinical_trial():
+
+    study_characters = {
+        "clinical_trial": {"detected": True}
+    }
+
+    findings = detect_trial_registration({
+        "methods": "Registered as NCT01234567."
+    })
+
+    result = evaluate_trial_registration(
+        study_characters,
+        findings
+    )
+
+    assert result["applicability"] == "APPLICABLE"
+    assert result["status"] == "PASS_CANDIDATE"
+    assert result["registration_detected"] is True
+
+
+def test_unregistered_clinical_trial():
+
+    study_characters = {
+        "clinical_trial": {"detected": True}
+    }
+
+    findings = detect_trial_registration({
+        "methods": "Participants were randomized."
+    })
+
+    result = evaluate_trial_registration(
+        study_characters,
+        findings
+    )
+
+    assert result["applicability"] == "APPLICABLE"
+    assert result["status"] == "REVIEW"
+    assert result["registration_detected"] is False
+
+
+def test_non_clinical_study():
+
+    study_characters = {
+        "clinical_trial": {"detected": False}
+    }
+
+    findings = detect_trial_registration({})
+
+    result = evaluate_trial_registration(
+        study_characters,
+        findings
+    )
+
+    assert result["applicability"] == "NOT_APPLICABLE"
+    assert result["status"] == "NOT_TRIGGERED"
+
+
+def test_systematic_review_registration():
+
+    study_characters = {
+        "clinical_trial": {"detected": True},
+        "systematic_review": {"detected": True}
+    }
+
+    findings = detect_trial_registration({
+        "methods": "Included trial NCT01234567."
+    })
+
+    result = evaluate_trial_registration(
+        study_characters,
+        findings
+    )
+
+    assert result["applicability"] == "NOT_APPLICABLE"
+    assert result["status"] == "NOT_TRIGGERED"
+
+
+def test_computational_study_registration():
+
+    study_characters = {
+        "clinical_trial": {"detected": False},
+        "computational_study": {"detected": True}
+    }
+
+    findings = detect_trial_registration({})
+
+    result = evaluate_trial_registration(
+        study_characters,
+        findings
+    )
+
+    assert result["status"] == "NOT_TRIGGERED"
+
+
+def test_animal_study_registration():
+
+    study_characters = {
+        "clinical_trial": {"detected": False},
+        "animal_study": {"detected": True}
+    }
+
+    findings = detect_trial_registration({})
+
+    result = evaluate_trial_registration(
+        study_characters,
+        findings
+    )
+
+    assert result["status"] == "NOT_TRIGGERED"
+
+
+def test_registration_screening_preserves_identifiers():
+
+    findings = detect_trial_registration({
+        "methods": "Registered as NCT01234567."
+    })
+
+    result = evaluate_trial_registration(
+        {"clinical_trial": {"detected": True}},
+        findings
+    )
+
+    assert result["registration_ids"] == [
+        "NCT01234567"
+    ]
+
+
+def test_registration_screening_preserves_evidence():
+
+    findings = detect_trial_registration({
+        "methods": "Registered as NCT01234567."
+    })
+
+    result = evaluate_trial_registration(
+        {"clinical_trial": {"detected": True}},
+        findings
+    )
+
+    assert result["evidence"] == findings["evidence"]
+
+
+def test_registration_screening_output_structure():
+
+    findings = detect_trial_registration({})
+
+    result = evaluate_trial_registration(
+        {},
+        findings
+    )
+
+    assert set(result.keys()) == {
+        "applicability",
+        "status",
+        "reason",
+        "registration_detected",
+        "registration_ids",
+        "evidence"
+    }
+
+
+def test_registration_screening_reason():
+
+    findings = detect_trial_registration({})
+
+    result = evaluate_trial_registration(
+        {"clinical_trial": {"detected": True}},
+        findings
+    )
+
+    assert isinstance(result["reason"], str)
+    assert result["reason"].strip()
+
+
+@pytest.fixture(scope="module")
+def registered_trial_analysis():
+
+    manuscript = """
+Abstract
+This randomized controlled trial evaluated treatment.
+
+Methods
+Participants were randomized into two groups.
+The trial was registered as NCT01234567.
+
+Results
+Treatment outcomes were evaluated.
+"""
+
+    return analyze_manuscript_text(manuscript)
+
+
+@pytest.fixture(scope="module")
+def missing_registration_analysis():
+
+    manuscript = """
+Abstract
+This randomized controlled trial evaluated treatment.
+
+Methods
+Participants were randomized into two groups.
+
+Results
+Treatment outcomes were evaluated.
+"""
+
+    return analyze_manuscript_text(manuscript)
+
+
+def test_registration_engine_output(
+    registered_trial_analysis
+):
+
+    assert "trial_registration_screening" in (
+        registered_trial_analysis
+    )
+
+
+def test_registration_engine_status(
+    registered_trial_analysis
+):
+
+    screening = registered_trial_analysis[
+        "trial_registration_screening"
+    ]
+
+    assert screening["status"] == "PASS_CANDIDATE"
+
+
+def test_registration_master_report(
+    registered_trial_analysis
+):
+
+    editorial = registered_trial_analysis[
+        "manuscript_report"
+    ]["editorial_screening"]
+
+    assert "trial_registration" in editorial
+
+    assert editorial["trial_registration"] == (
+        registered_trial_analysis[
+            "trial_registration_screening"
+        ]
+    )
+
+
+def test_missing_registration_engine_status(
+    missing_registration_analysis
+):
+
+    screening = missing_registration_analysis[
+        "trial_registration_screening"
+    ]
+
+    assert screening["status"] == "REVIEW"
+
+
+def test_missing_registration_editorial_flag(
+    missing_registration_analysis
+):
+
+    decision = missing_registration_analysis[
+        "overall_decision"
+    ]
+
+    assert any(
+        item["module"] == "Clinical Trial Registration"
+        and item["status"] == "REVIEW"
+        for item in decision["review_items"]
+    )
+
+
+def test_missing_registration_overall_decision(
+    missing_registration_analysis
+):
+
+    decision = missing_registration_analysis[
+        "overall_decision"
+    ]
+
+    assert decision["overall_status"] == "REVIEW"
+
+
+def test_registered_trial_pass_candidate(
+    registered_trial_analysis
+):
+
+    decision = registered_trial_analysis[
+        "overall_decision"
+    ]
+
+    assert any(
+        item["module"] == "Clinical Trial Registration"
+        and item["status"] == "PASS_CANDIDATE"
+        for item in decision["pass_items"]
+    )
