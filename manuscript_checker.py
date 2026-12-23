@@ -5453,7 +5453,8 @@ def build_overall_editorial_decision(
 
 def analyze_manuscript_text(
     full_text,
-    enable_semantic=False
+    enable_semantic=False,
+    enable_rag=False
 ):
     print("=" * 70)
     print("AI SCIENTIFIC MANUSCRIPT ANALYSIS (COMPLETE - 10 STAGES)")
