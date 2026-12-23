@@ -5787,6 +5787,9 @@ def analyze_manuscript_text(
     # 4. RUN COMPLETE ANALYSIS ENGINE
     # ------------------------------------------------------
 
-    final_analysis = return analyze_manuscript_text(full_text,enable_semantic=enable_semantic,enable_rag=enable_rag)
-
+    final_analysis = analyze_manuscript_text(
+        full_text,
+        enable_semantic=enable_semantic,
+        enable_rag=enable_rag
+    )
     return final_analysis
