@@ -131,3 +131,78 @@ def load_semantic_model():
         )
 
     return model
+
+# --------------------------------------------------
+# SEMANTIC EMBEDDING GENERATION
+# --------------------------------------------------
+
+def generate_embedding(text):
+
+    normalized_text = validate_semantic_input(
+        text
+    )
+
+    model = load_semantic_model()
+
+    embedding = model.encode(
+        normalized_text,
+        convert_to_numpy=True,
+        normalize_embeddings=True,
+        show_progress_bar=False
+    )
+
+    if embedding.shape != (
+        SEMANTIC_EMBEDDING_DIMENSION,
+    ):
+
+        raise RuntimeError(
+            "Unexpected semantic embedding shape."
+        )
+
+    return embedding
+
+
+# --------------------------------------------------
+# BATCH EMBEDDING GENERATION
+# --------------------------------------------------
+
+def generate_embeddings(texts):
+
+    if not isinstance(texts, (list, tuple)):
+
+        raise TypeError(
+            "Semantic batch input must be a list or tuple."
+        )
+
+    if not texts:
+
+        raise ValueError(
+            "Semantic batch input cannot be empty."
+        )
+
+    normalized_texts = [
+        validate_semantic_input(text)
+        for text in texts
+    ]
+
+    model = load_semantic_model()
+
+    embeddings = model.encode(
+        normalized_texts,
+        convert_to_numpy=True,
+        normalize_embeddings=True,
+        show_progress_bar=False
+    )
+
+    expected_shape = (
+        len(normalized_texts),
+        SEMANTIC_EMBEDDING_DIMENSION
+    )
+
+    if embeddings.shape != expected_shape:
+
+        raise RuntimeError(
+            "Unexpected batch embedding shape."
+        )
+
+    return embeddings
