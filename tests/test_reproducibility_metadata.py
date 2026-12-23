@@ -415,3 +415,108 @@ def test_pytest_dependency_version(
     assert normalized_dependencies["pytest"] == (
         version("pytest")
     )
+
+
+def test_git_working_tree_metadata_exists(
+    reproducibility_report
+):
+    metadata = (
+        reproducibility_report["report"]["metadata"]
+    )
+
+    assert "git_working_tree_status" in metadata
+
+
+def test_git_working_tree_status_type(
+    reproducibility_report
+):
+    status = (
+        reproducibility_report["report"]
+        ["metadata"]["git_working_tree_status"]
+    )
+
+    assert isinstance(status, str)
+
+
+def test_git_working_tree_status_valid_values(
+    reproducibility_report
+):
+    status = (
+        reproducibility_report["report"]
+        ["metadata"]["git_working_tree_status"]
+    )
+
+    assert status in {
+        "CLEAN",
+        "DIRTY",
+        "UNKNOWN"
+    }
+
+
+def test_git_working_tree_status_accuracy(
+    reproducibility_report
+):
+    actual_status = (
+        reproducibility_report["report"]
+        ["metadata"]["git_working_tree_status"]
+    )
+
+    try:
+        result = subprocess.run(
+            [
+                "git",
+                "status",
+                "--porcelain",
+                "--untracked-files=no"
+            ],
+            cwd=PROJECT_ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=10
+        )
+
+        expected_status = (
+            "DIRTY"
+            if result.stdout.strip()
+            else "CLEAN"
+        )
+
+    except (OSError, subprocess.SubprocessError):
+        expected_status = "UNKNOWN"
+
+    assert actual_status == expected_status
+
+
+def test_git_working_tree_status_serialization(
+    reproducibility_report
+):
+    metadata = (
+        reproducibility_report["report"]["metadata"]
+    )
+
+    serialized_metadata = json.dumps(metadata)
+    restored_metadata = json.loads(serialized_metadata)
+
+    assert restored_metadata[
+        "git_working_tree_status"
+    ] == metadata[
+        "git_working_tree_status"
+    ]
+
+
+def test_git_source_tracking_metadata(
+    reproducibility_report
+):
+    metadata = (
+        reproducibility_report["report"]["metadata"]
+    )
+
+    assert "git_commit_sha" in metadata
+    assert "git_working_tree_status" in metadata
+
+    assert metadata["git_working_tree_status"] in {
+        "CLEAN",
+        "DIRTY",
+        "UNKNOWN"
+    }
