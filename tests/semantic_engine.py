@@ -1,6 +1,8 @@
 import re
 from functools import lru_cache
 
+import numpy as np
+
 
 # --------------------------------------------------
 # SEMANTIC ENGINE CONFIGURATION
@@ -206,3 +208,89 @@ def generate_embeddings(texts):
         )
 
     return embeddings
+
+# --------------------------------------------------
+# COSINE SIMILARITY CALCULATION
+# --------------------------------------------------
+
+def calculate_cosine_similarity(
+    embedding_a,
+    embedding_b
+):
+
+    vector_a = np.asarray(
+        embedding_a,
+        dtype=float
+    )
+
+    vector_b = np.asarray(
+        embedding_b,
+        dtype=float
+    )
+
+    if vector_a.ndim != 1 or vector_b.ndim != 1:
+
+        raise ValueError(
+            "Embeddings must be one-dimensional."
+        )
+
+    if vector_a.shape != vector_b.shape:
+
+        raise ValueError(
+            "Embedding dimensions must match."
+        )
+
+    if vector_a.size == 0:
+
+        raise ValueError(
+            "Embeddings cannot be empty."
+        )
+
+    if (
+        not np.all(np.isfinite(vector_a))
+        or not np.all(np.isfinite(vector_b))
+    ):
+
+        raise ValueError(
+            "Embeddings must contain finite values."
+        )
+
+    norm_a = np.linalg.norm(vector_a)
+
+    norm_b = np.linalg.norm(vector_b)
+
+    if norm_a == 0 or norm_b == 0:
+
+        raise ValueError(
+            "Cosine similarity is undefined "
+            "for zero vectors."
+        )
+
+    similarity = np.dot(
+        vector_a / norm_a,
+        vector_b / norm_b
+    )
+
+    return float(
+        np.clip(similarity, -1.0, 1.0)
+    )
+
+
+# --------------------------------------------------
+# TEXT-BASED SEMANTIC SIMILARITY
+# --------------------------------------------------
+
+def calculate_text_similarity(
+    text_a,
+    text_b
+):
+
+    embeddings = generate_embeddings([
+        text_a,
+        text_b
+    ])
+
+    return calculate_cosine_similarity(
+        embeddings[0],
+        embeddings[1]
+    )
