@@ -5701,8 +5701,8 @@ def analyze_manuscript_text(
 
 
 
-def analyze_manuscript_text(
-    full_text,
+def analyze_manuscript(
+    file_path,
     enable_semantic=False,
     enable_rag=False
 ):
