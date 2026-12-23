@@ -4,6 +4,10 @@ import fitz
 import nltk
 from docx import Document
 from nltk.tokenize import sent_tokenize
+from trial_registration import (
+    detect_trial_registration,
+    evaluate_trial_registration
+)
 
 # Ensure tokenizer resources are available
 nltk.download("punkt", quiet=True)
@@ -5288,6 +5292,11 @@ def build_overall_editorial_decision(
         editorial["durc"]
     )
 
+    classify_module(
+        "Clinical Trial Registration",
+        editorial.get("trial_registration", {})
+    )
+
     # Ethics has two separate statuses,
     # so handle it separately.
 
@@ -5410,6 +5419,20 @@ def analyze_manuscript_text(full_text):
     analysis_text = "\n".join(analysis_sections.values())
     study_characters = detect_study_characters(analysis_text)
     print("✓ Study Characteristics Analysed")
+
+    # Clinical Trial Registration Screening
+    registration_findings = detect_trial_registration(
+        sections
+    )
+
+    trial_registration_screening = (
+        evaluate_trial_registration(
+            study_characters,
+            registration_findings
+        )
+    )
+
+    print("✓ Clinical Trial Registration Screening Completed")
 
     # 3. Ethics & Consent
     ethics_results = ethics_indicator_evidence(sections, ETHICS_INDICATORS)
@@ -5535,6 +5558,10 @@ def analyze_manuscript_text(full_text):
         sample_size_screening,
         reproducibility_report
     )
+
+    manuscript_report["editorial_screening"][
+        "trial_registration"
+    ] = trial_registration_screening
     print("✓ Master Manuscript Report Generated !!!")
 
     # 12. Overall Editorial Decision
@@ -5549,6 +5576,7 @@ def analyze_manuscript_text(full_text):
         "analysis_text": analysis_text,
         "study_characters": study_characters,
         "ethics_screening": ethics_screening,
+        "trial_registration_screening": trial_registration_screening,
         "data_screening": data_screening,
         "das_text": das_text,
         "center_findings": center_findings,
