@@ -4,6 +4,7 @@ import fitz
 import nltk
 from docx import Document
 from nltk.tokenize import sent_tokenize
+from ethics_context import assess_ethics_evidence
 from trial_registration import (
     detect_trial_registration,
     evaluate_trial_registration
@@ -1615,6 +1616,15 @@ def evaluate_ethics_screening(
         "ethics_exemption"
     ]["detected"]
 
+    # Context-aware ethics evidence assessment
+    ethics_context = assess_ethics_evidence(
+        ethics_evidence
+    )
+
+    consent_context = assess_ethics_evidence(
+        consent_evidence
+    )
+
 
     # --------------------------------------------------
     # SYSTEMATIC REVIEW / META-ANALYSIS
@@ -1687,6 +1697,36 @@ def evaluate_ethics_screening(
         ethics_status = "UNDETERMINED"
         consent_status = "UNDETERMINED"
 
+        # --------------------------------------------------
+    # CONTEXT-AWARE ETHICS AND CONSENT SAFEGUARDS
+    # --------------------------------------------------
+
+    if not systematic_review and (human or clinical):
+
+        if ethics_context["negative_detected"]:
+
+            ethics_status = "REVIEW_MISSING"
+
+        elif ethics_context["pending_detected"]:
+
+            ethics_status = "REVIEW_MISSING"
+
+        elif exemption_found:
+
+            ethics_status = "REVIEW_EXEMPTION"
+
+        if consent_context["negative_detected"]:
+
+            consent_status = "REVIEW_MISSING"
+
+        elif consent_context["pending_detected"]:
+
+            consent_status = "REVIEW_MISSING"
+
+        elif waiver_found:
+
+            consent_status = "REVIEW_WAIVER"
+
 
     return {
          "ethics_status": ethics_status,
@@ -1703,7 +1743,11 @@ def evaluate_ethics_screening(
          # Supporting manuscript evidence
          "ethics_evidence": ethics_evidence,
          "consent_evidence": consent_evidence,
-         "accordance_evidence": accordance_evidence
+         "accordance_evidence": accordance_evidence,
+
+         "ethics_context": ethics_context,
+
+         "consent_context": consent_context
      }
  
 def detect_mandated_data(sections):
