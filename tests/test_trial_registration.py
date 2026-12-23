@@ -299,7 +299,18 @@ def test_registration_screening_preserves_evidence():
         findings
     )
 
-    assert result["evidence"] == findings["evidence"]
+    assert len(result["evidence"]) == len(
+        findings["evidence"]
+    )
+
+    for original, classified in zip(
+        findings["evidence"],
+        result["evidence"]
+    ):
+        for key, value in original.items():
+            assert classified[key] == value
+
+        assert "context_classification" in classified
 
 
 def test_registration_screening_output_structure():
@@ -316,6 +327,7 @@ def test_registration_screening_output_structure():
         "status",
         "reason",
         "registration_detected",
+        "current_study_ids",
         "registration_ids",
         "evidence"
     }
@@ -455,4 +467,156 @@ def test_registered_trial_pass_candidate(
         item["module"] == "Clinical Trial Registration"
         and item["status"] == "PASS_CANDIDATE"
         for item in decision["pass_items"]
+    )
+
+@pytest.mark.parametrize(
+    "text,expected_context,expected_status",
+    [
+        (
+            "This trial was registered as NCT01234567.",
+            "CURRENT_STUDY_CANDIDATE",
+            "PASS_CANDIDATE"
+        ),
+        (
+            "A previous trial was registered as NCT01234567.",
+            "PREVIOUS_STUDY",
+            "REVIEW"
+        ),
+        (
+            "A prior study was registered as NCT01234567.",
+            "PREVIOUS_STUDY",
+            "REVIEW"
+        ),
+        (
+            "An earlier trial was registered as NCT01234567.",
+            "PREVIOUS_STUDY",
+            "REVIEW"
+        ),
+        (
+            "Our study was registered as NCT01234567.",
+            "CURRENT_STUDY_CANDIDATE",
+            "PASS_CANDIDATE"
+        ),
+        (
+            "Trial registration: NCT01234567.",
+            "CURRENT_STUDY_CANDIDATE",
+            "PASS_CANDIDATE"
+        ),
+        (
+            "NCT01234567 was mentioned.",
+            "UNCERTAIN",
+            "REVIEW"
+        ),
+        (
+            "Registration number: NCT01234567.",
+            "CURRENT_STUDY_CANDIDATE",
+            "PASS_CANDIDATE"
+        )
+    ]
+)
+def test_registration_context_classification(
+    text,
+    expected_context,
+    expected_status
+):
+    findings = detect_trial_registration({
+        "methods": text
+    })
+
+    result = evaluate_trial_registration(
+        {"clinical_trial": {"detected": True}},
+        findings
+    )
+
+    assert result["evidence"][0][
+        "context_classification"
+    ] == expected_context
+
+    assert result["status"] == expected_status
+
+
+def test_previous_study_identifier_not_current():
+
+    findings = detect_trial_registration({
+        "methods": (
+            "A previous trial was registered "
+            "as NCT01234567."
+        )
+    })
+
+    result = evaluate_trial_registration(
+        {"clinical_trial": {"detected": True}},
+        findings
+    )
+
+    assert result["registration_detected"] is True
+
+    assert result["registration_ids"] == [
+        "NCT01234567"
+    ]
+
+    assert result["current_study_ids"] == []
+    assert result["status"] == "REVIEW"
+
+
+def test_current_and_previous_registration_ids():
+
+    findings = detect_trial_registration({
+        "introduction": (
+            "A previous trial was registered "
+            "as NCT01234567."
+        ),
+        "methods": (
+            "This trial was registered "
+            "as NCT87654321."
+        )
+    })
+
+    result = evaluate_trial_registration(
+        {"clinical_trial": {"detected": True}},
+        findings
+    )
+
+    assert len(result["registration_ids"]) == 2
+
+    assert result["current_study_ids"] == [
+        "NCT87654321"
+    ]
+
+    assert result["status"] == "PASS_CANDIDATE"
+
+
+def test_discussion_registration_uncertain():
+
+    findings = detect_trial_registration({
+        "discussion": (
+            "The trial was registered as NCT01234567."
+        )
+    })
+
+    result = evaluate_trial_registration(
+        {"clinical_trial": {"detected": True}},
+        findings
+    )
+
+    assert result["evidence"][0][
+        "context_classification"
+    ] == "UNCERTAIN"
+
+    assert result["status"] == "REVIEW"
+
+
+def test_context_classification_preserves_raw_evidence():
+
+    findings = detect_trial_registration({
+        "methods": "Registered as NCT01234567."
+    })
+
+    evaluate_trial_registration(
+        {"clinical_trial": {"detected": True}},
+        findings
+    )
+
+    assert "context_classification" not in (
+        findings["evidence"][0]
     )
