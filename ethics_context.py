@@ -76,3 +76,47 @@ def classify_ethics_context(sentence):
         return "UNCERTAIN"
 
     return matched_categories[0]
+
+
+def assess_ethics_evidence(evidence):
+
+    classified_evidence = []
+
+    for item in evidence:
+
+        classified_item = item.copy()
+
+        classified_item["context_classification"] = (
+            classify_ethics_context(
+                item.get("sentence", "")
+            )
+        )
+
+        classified_evidence.append(classified_item)
+
+    classifications = [
+        item["context_classification"]
+        for item in classified_evidence
+    ]
+
+    return {
+        "positive_detected": (
+            "POSITIVE" in classifications
+        ),
+        "negative_detected": (
+            "NEGATIVE" in classifications
+        ),
+        "pending_detected": (
+            "PENDING" in classifications
+        ),
+        "waiver_detected": (
+            "WAIVER" in classifications
+        ),
+        "exemption_detected": (
+            "EXEMPTION" in classifications
+        ),
+        "uncertain_detected": (
+            "UNCERTAIN" in classifications
+        ),
+        "evidence": classified_evidence
+    }
