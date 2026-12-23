@@ -1723,10 +1723,16 @@ def evaluate_ethics_screening(
 
             consent_status = "REVIEW_MISSING"
 
-        elif consent_context["waiver_detected"]:
+        elif (
+            consent_context["waiver_detected"]
+            and not consent_found
+        ):
 
             consent_status = "REVIEW_WAIVER"
 
+
+
+    
     return {
          "ethics_status": ethics_status,
          "consent_status": consent_status,
