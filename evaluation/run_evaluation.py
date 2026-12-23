@@ -681,10 +681,36 @@ def get_dependency_versions():
         )
     )
 
+# Capture Git working tree status
+def get_git_working_tree_status():
+    try:
+        result = subprocess.run(
+            [
+                "git",
+                "status",
+                "--porcelain",
+                "--untracked-files=no"
+            ],
+            cwd=PROJECT_ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=10
+        )
+
+        if result.stdout.strip():
+            return "DIRTY"
+
+        return "CLEAN"
+
+    except (OSError, subprocess.SubprocessError):
+        return "UNKNOWN"
+
 # Capture evaluation reproducibility metadata
 evaluation_metadata = {
     "report_schema_version": "1.0",
     "git_commit_sha": get_git_commit_sha(),
+    "git_working_tree_status": get_git_working_tree_status(),
     "generated_at_utc": datetime.now(
         timezone.utc
     ).isoformat(),
