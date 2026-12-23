@@ -1697,7 +1697,7 @@ def evaluate_ethics_screening(
         ethics_status = "UNDETERMINED"
         consent_status = "UNDETERMINED"
 
-        # --------------------------------------------------
+    # --------------------------------------------------
     # CONTEXT-AWARE ETHICS AND CONSENT SAFEGUARDS
     # --------------------------------------------------
 
@@ -1711,7 +1711,7 @@ def evaluate_ethics_screening(
 
             ethics_status = "REVIEW_MISSING"
 
-        elif exemption_found:
+        elif ethics_context["exemption_detected"]:
 
             ethics_status = "REVIEW_EXEMPTION"
 
@@ -1723,10 +1723,9 @@ def evaluate_ethics_screening(
 
             consent_status = "REVIEW_MISSING"
 
-        elif waiver_found:
+        elif consent_context["waiver_detected"]:
 
             consent_status = "REVIEW_WAIVER"
-
 
     return {
          "ethics_status": ethics_status,
