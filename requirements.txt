@@ -3,3 +3,4 @@ pymupdf
 nltk
 pytest
 python-docx
+sentence-transformers==3.4.1
