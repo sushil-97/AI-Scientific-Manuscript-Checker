@@ -7,7 +7,7 @@ import sys
 
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
-
+from importlib.metadata import distributions, version
 import pytest
 
 
@@ -300,4 +300,117 @@ def test_metadata_detector_consistency(
 
     assert metadata["detectors"] == sorted(
         report["detector_metrics"].keys()
+    )
+
+def test_dependency_metadata_exists(
+    reproducibility_report
+):
+    metadata = (
+        reproducibility_report["report"]["metadata"]
+    )
+
+    assert "dependency_versions" in metadata
+
+
+def test_dependency_metadata_type(
+    reproducibility_report
+):
+    dependencies = (
+        reproducibility_report["report"]
+        ["metadata"]["dependency_versions"]
+    )
+
+    assert isinstance(dependencies, dict)
+    assert len(dependencies) > 0
+
+
+def test_dependency_package_names(
+    reproducibility_report
+):
+    dependencies = (
+        reproducibility_report["report"]
+        ["metadata"]["dependency_versions"]
+    )
+
+    for package_name in dependencies:
+        assert isinstance(package_name, str)
+        assert package_name.strip()
+
+
+def test_dependency_version_values(
+    reproducibility_report
+):
+    dependencies = (
+        reproducibility_report["report"]
+        ["metadata"]["dependency_versions"]
+    )
+
+    for package_version in dependencies.values():
+        assert isinstance(package_version, str)
+        assert package_version.strip()
+
+
+def test_dependency_version_accuracy(
+    reproducibility_report
+):
+    dependencies = (
+        reproducibility_report["report"]
+        ["metadata"]["dependency_versions"]
+    )
+
+    for package_name, package_version in dependencies.items():
+        assert package_version == version(package_name)
+
+
+def test_dependency_metadata_completeness(
+    reproducibility_report
+):
+    dependencies = (
+        reproducibility_report["report"]
+        ["metadata"]["dependency_versions"]
+    )
+
+    expected_dependencies = {
+        distribution.metadata.get("Name"): distribution.version
+        for distribution in distributions()
+        if distribution.metadata.get("Name")
+        and distribution.version
+    }
+
+    assert dependencies == expected_dependencies
+
+
+def test_dependency_metadata_ordering(
+    reproducibility_report
+):
+    dependencies = (
+        reproducibility_report["report"]
+        ["metadata"]["dependency_versions"]
+    )
+
+    package_names = list(dependencies.keys())
+
+    assert package_names == sorted(
+        package_names,
+        key=str.lower
+    )
+
+
+def test_pytest_dependency_version(
+    reproducibility_report
+):
+    dependencies = (
+        reproducibility_report["report"]
+        ["metadata"]["dependency_versions"]
+    )
+
+    normalized_dependencies = {
+        name.lower(): package_version
+        for name, package_version in dependencies.items()
+    }
+
+    assert "pytest" in normalized_dependencies
+
+    assert normalized_dependencies["pytest"] == (
+        version("pytest")
     )
