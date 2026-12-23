@@ -1,4 +1,5 @@
 import re
+from functools import lru_cache
 
 
 # --------------------------------------------------
@@ -82,3 +83,51 @@ def get_semantic_configuration():
 
         "architecture": "transformer"
     }
+
+# --------------------------------------------------
+# TRANSFORMER MODEL LOADING
+# --------------------------------------------------
+
+@lru_cache(maxsize=1)
+def load_semantic_model():
+
+    try:
+
+        from sentence_transformers import (
+            SentenceTransformer
+        )
+
+    except ImportError as exc:
+
+        raise RuntimeError(
+            "Sentence Transformers is not installed. "
+            "Install the project dependencies."
+        ) from exc
+
+    try:
+
+        model = SentenceTransformer(
+            SEMANTIC_MODEL_NAME,
+            device="cpu",
+            trust_remote_code=False
+        )
+
+    except Exception as exc:
+
+        raise RuntimeError(
+            "Unable to load the semantic model."
+        ) from exc
+
+    actual_dimension = (
+        model.get_sentence_embedding_dimension()
+    )
+
+    if actual_dimension != SEMANTIC_EMBEDDING_DIMENSION:
+
+        raise RuntimeError(
+            "Unexpected semantic embedding dimension. "
+            f"Expected {SEMANTIC_EMBEDDING_DIMENSION}, "
+            f"received {actual_dimension}."
+        )
+
+    return model
