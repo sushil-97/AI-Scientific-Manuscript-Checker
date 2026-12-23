@@ -10,6 +10,7 @@ from trial_registration import (
     evaluate_trial_registration
 )
 from semantic_screening import screen_semantic_evidence
+from rag_screening import build_rag_screening_report
 
 # Ensure tokenizer resources are available
 nltk.download("punkt", quiet=True)
@@ -5643,6 +5644,33 @@ def analyze_manuscript_text(
     manuscript_report["semantic_screening"] = (
         semantic_screening
     )
+        # --------------------------------------------------
+    # OPTIONAL RAG GUIDELINE SCREENING
+    # --------------------------------------------------
+
+    rag_screening = {
+
+        "status": "DISABLED",
+
+        "reason": (
+            "RAG guideline screening was not enabled."
+        )
+    }
+
+    if enable_rag:
+
+        rag_screening = build_rag_screening_report(
+            study_characters,
+            sections
+        )
+
+        print(
+            "✓ RAG Guideline Screening Completed"
+        )
+
+    manuscript_report["rag_screening"] = (
+        rag_screening
+    )
 
 
     return {
@@ -5665,6 +5693,7 @@ def analyze_manuscript_text(
         "reproducibility_results": reproducibility_results,
         "reproducibility_report": reproducibility_report,
         "semantic_screening": semantic_screening,
+        "rag_screening": rag_screening,
         "manuscript_report": manuscript_report,
         "overall_decision": overall_decision
     }
@@ -5672,9 +5701,10 @@ def analyze_manuscript_text(
 
 
 
-def analyze_manuscript(
-    file_path,
-    enable_semantic=False
+def analyze_manuscript_text(
+    full_text,
+    enable_semantic=False,
+    enable_rag=False
 ):
     """
     Complete manuscript analysis pipeline.
@@ -5757,6 +5787,6 @@ def analyze_manuscript(
     # 4. RUN COMPLETE ANALYSIS ENGINE
     # ------------------------------------------------------
 
-    final_analysis = analyze_manuscript_text(full_text,enable_semantic=enable_semantic)
+    final_analysis = return analyze_manuscript_text(full_text,enable_semantic=enable_semantic,enable_rag=enable_rag)
 
     return final_analysis
