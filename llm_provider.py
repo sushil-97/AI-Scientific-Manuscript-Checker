@@ -1,5 +1,6 @@
 import os
 import json
+import re
 
 from llm_engine import (
     DEFAULT_LLM_PROVIDER,
@@ -50,13 +51,29 @@ def resolve_llm_model(model=None):
         not isinstance(model, str)
         or not model.strip()
     ):
-
         raise ValueError(
             "An OpenAI model must be configured."
         )
 
-    return model.strip()
+    model = model.strip()
 
+    api_key = os.environ.get(
+        "OPENAI_API_KEY", ""
+    ).strip()
+
+    if (
+        not re.fullmatch(
+            r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}",
+            model
+        )
+        or model.lower().startswith("sk-")
+        or (api_key and model == api_key)
+    ):
+        raise ValueError(
+            "Invalid OpenAI model identifier."
+        )
+
+    return model
 
 # ==================================================
 # OPENAI CLIENT INITIALIZATION
