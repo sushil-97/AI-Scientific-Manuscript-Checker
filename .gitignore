@@ -27,3 +27,11 @@ Thumbs.db
 
 # Local logs
 *.log
+
+# Confidential environment configuration
+.env
+.env.*
+!.env.example
+
+# Streamlit credentials
+.streamlit/secrets.toml
