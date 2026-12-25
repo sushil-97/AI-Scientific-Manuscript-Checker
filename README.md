@@ -11,6 +11,12 @@ The system is intended to support research integrity professionals,
 scientific editors, reviewers, and researchers through structured,
 transparent, and explainable manuscript assessments.
 
+## Live Application
+
+[Launch the Streamlit Application](https://sushil-97-ai-scientific-manuscript-checker-app-ncebc0.streamlit.app/)
+
+Please use synthetic or non-confidential manuscripts for demonstration purposes.
+
 ## Scientific Screening Modules
 
 - Study characteristic detection
