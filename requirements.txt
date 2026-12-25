@@ -4,3 +4,4 @@ nltk
 pytest
 python-docx
 sentence-transformers==3.4.1
+openai>=1.68.2,<3
