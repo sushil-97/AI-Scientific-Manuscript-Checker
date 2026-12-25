@@ -124,40 +124,173 @@ def status_icon(status):
     """Return an icon based on screening status."""
 
     if status is None:
+
         return "○"
 
-    status = str(status).upper()
+    status = str(status).strip().upper()
 
-    if status in [
+    # --------------------------------------------------
+    # CONSISTENT OR SATISFACTORY SCREENING
+    # --------------------------------------------------
+
+    if status in {
         "PASS",
-        "PASS_CANDIDATE",
-        "CONSISTENT",
-        "DETECTED"
-    ]:
+        "CONSISTENT"
+    }:
+
         return "✅"
 
-    if status in [
+    # --------------------------------------------------
+    # EDITORIAL REVIEW REQUIRED
+    # --------------------------------------------------
+
+    if status in {
         "REVIEW",
         "REVIEW_MISSING",
         "REVIEW_WAIVER",
         "REVIEW_EXEMPTION",
         "REVIEW_ANIMAL_ETHICS",
+        "DISCREPANCY",
+        "POTENTIAL_DISCREPANCY",
         "POTENTIAL_DURC",
         "POSSIBLE_RELEVANCE",
         "NOT_TRACEABLE"
-    ]:
+    }:
+
         return "⚠️"
 
-    if status in [
+    # --------------------------------------------------
+    # INFORMATIONAL OR CANDIDATE FINDINGS
+    # --------------------------------------------------
+
+    if status in {
+        "PASS_CANDIDATE",
+        "DETECTED",
+        "CANDIDATE_EVIDENCE",
+        "CANDIDATE_GUIDANCE",
+        "INFORMATIONAL_ONLY",
+        "COMPLETED"
+    }:
+
+        return "ℹ️"
+
+    # --------------------------------------------------
+    # NOT APPLICABLE OR NOT EVALUATED
+    # --------------------------------------------------
+
+    if status in {
         "NOT_TRIGGERED",
         "NOT_APPLICABLE",
         "NOT_DETECTED",
-        "NOT_ASSESSABLE"
-    ]:
+        "NOT_ASSESSABLE",
+        "NOT_EVALUATED",
+        "UNDETERMINED",
+        "DISABLED"
+    }:
+
         return "○"
+
+    # --------------------------------------------------
+    # EXECUTION OR CONFIGURATION ISSUES
+    # --------------------------------------------------
+
+    if status in {
+        "BLOCKED",
+        "CONFIGURATION_ERROR",
+        "API_ERROR",
+        "INVALID_RESPONSE"
+    }:
+
+        return "⚠️"
 
     return "ℹ️"
 
+
+# ==========================================================
+# DYNAMIC SCREENING MODULE SUMMARY
+# ==========================================================
+
+def get_screening_module_statuses(manuscript_report):
+
+    editorial = manuscript_report.get(
+        "editorial_screening",
+        {}
+    )
+
+    discrepancies = manuscript_report.get(
+        "discrepancy_checks",
+        {}
+    )
+
+    reproducibility = manuscript_report.get(
+        "reproducibility",
+        {}
+    )
+
+    modules = {}
+
+    ethics = editorial.get(
+        "ethics_consent",
+        {}
+    )
+
+    if "ethics_status" in ethics:
+
+        modules["Ethics Approval"] = (
+            ethics["ethics_status"]
+        )
+
+    if "consent_status" in ethics:
+
+        modules["Informed Consent"] = (
+            ethics["consent_status"]
+        )
+
+    editorial_mapping = {
+        "data_availability": "Data Availability",
+        "trial_registration": "Clinical Trial Registration",
+        "center_screening": "Center Screening",
+        "cam": "CAM",
+        "durc": "DURC"
+    }
+
+    for key, label in editorial_mapping.items():
+
+        module = editorial.get(key, {})
+
+        if isinstance(module, dict):
+
+            if "status" in module:
+
+                modules[label] = module["status"]
+
+    discrepancy_mapping = {
+        "statistical_consistency": (
+            "Statistical Consistency"
+        ),
+        "sample_size_consistency": (
+            "Sample Size Consistency"
+        )
+    }
+
+    for key, label in discrepancy_mapping.items():
+
+        module = discrepancies.get(key, {})
+
+        if isinstance(module, dict):
+
+            if "status" in module:
+
+                modules[label] = module["status"]
+
+    if "status" in reproducibility:
+
+        modules["Reproducibility"] = (
+            reproducibility["status"]
+        )
+
+    return modules
+    
 
 def display_status_card(title, status, reason=None):
     """Display a simple module summary card."""
@@ -1243,12 +1376,18 @@ if uploaded_file is not None:
                 "Manuscript Screening Summary"
             )
 
-            col1, col2, col3 = st.columns(3)
+            module_statuses = (
+                get_screening_module_statuses(
+                    manuscript_report
+                )
+            )
+
+            col1, col2, col3, col4 = st.columns(4)
 
             with col1:
 
                 st.metric(
-                    "Overall Decision",
+                    "Overall Screening Status",
                     overall["overall_status"]
                 )
 
@@ -1263,21 +1402,60 @@ if uploaded_file is not None:
 
                 st.metric(
                     "Screening Modules",
-                    "8"
+                    len(module_statuses)
+                )
+
+            with col4:
+
+                st.metric(
+                    "Human Verification",
+                    "Required"
                 )
 
 
             if overall["overall_status"] == "REVIEW":
 
                 st.warning(
-                    "One or more findings require editorial review."
+                    "One or more findings require "
+                    "editorial review."
+                )
+
+            elif overall.get("review_count") == 0:
+
+                st.info(
+                    "No review-level findings were "
+                    "identified by the implemented "
+                    "screening checks."
                 )
 
             else:
 
-                st.success(
-                    "No review-level findings were detected."
+                st.info(
+                    "Review the individual screening "
+                    "results before making an "
+                    "editorial assessment."
                 )
+
+            st.caption(
+                "The screening outcome does not "
+                "establish scientific validity, "
+                "research integrity, or suitability "
+                "for publication."
+            )
+
+            with st.expander(
+                "View Screening Module Summary",
+                expanded=False
+            ):
+
+                for module, status in (
+                    module_statuses.items()
+                ):
+
+                    st.write(
+                        f"{status_icon(status)} "
+                        f"**{module}:** `{status}`"
+                    )
 
 
             # ==================================================
@@ -1454,7 +1632,139 @@ if uploaded_file is not None:
                     st.info(result["das_text"])
                 
                 
+            # --------------------------------------------------
+            # CLINICAL TRIAL REGISTRATION
+            # --------------------------------------------------
 
+            st.divider()
+
+            trial_registration = editorial.get(
+                "trial_registration",
+                {}
+            )
+
+            display_status_card(
+                "Clinical Trial Registration",
+                trial_registration.get(
+                    "status",
+                    "NOT_EVALUATED"
+                ),
+                trial_registration.get("reason")
+            )
+
+            registration_ids = (
+                trial_registration.get(
+                    "registration_ids",
+                    []
+                ) or []
+            )
+
+            current_study_ids = (
+                trial_registration.get(
+                    "current_study_ids",
+                    []
+                ) or []
+            )
+
+            col1, col2 = st.columns(2)
+
+            with col1:
+
+                st.metric(
+                    "Detected Registration IDs",
+                    len(registration_ids)
+                )
+
+            with col2:
+
+                st.metric(
+                    "Current Study Candidates",
+                    len(current_study_ids)
+                )
+
+            if registration_ids:
+
+                st.markdown(
+                    "**Detected Registration IDs**"
+                )
+
+                for registration_id in registration_ids:
+
+                    st.write(registration_id)
+
+            if current_study_ids:
+
+                st.markdown(
+                    "**Potential Current Study Registrations**"
+                )
+
+                for registration_id in current_study_ids:
+
+                    st.write(registration_id)
+
+            registration_evidence = (
+                trial_registration.get(
+                    "evidence",
+                    []
+                ) or []
+            )
+
+            if registration_evidence:
+
+                with st.expander(
+                    "View Trial Registration Evidence"
+                ):
+
+                    for evidence in registration_evidence:
+
+                        st.write(
+                            "**Registry:**",
+                            evidence.get(
+                                "registry",
+                                "Unknown"
+                            )
+                        )
+
+                        st.write(
+                            "**Registration ID:**",
+                            evidence.get(
+                                "registration_id",
+                                "Unknown"
+                            )
+                        )
+
+                        st.write(
+                            "**Section:**",
+                            evidence.get(
+                                "section",
+                                "Unknown"
+                            )
+                        )
+
+                        st.write(
+                            "**Context Classification:**",
+                            evidence.get(
+                                "context_classification",
+                                "UNCERTAIN"
+                            )
+                        )
+
+                        if evidence.get("context"):
+
+                            st.info(
+                                evidence["context"]
+                            )
+
+                        st.divider()
+
+            st.caption(
+                "Detected registration identifiers "
+                "and current-study associations are "
+                "candidate findings. Registry validity, "
+                "registration timing and protocol "
+                "consistency require independent "
+                "editorial verification."
+            )
 
             # --------------------------------------------------
             # CENTER / CAM / DURC
