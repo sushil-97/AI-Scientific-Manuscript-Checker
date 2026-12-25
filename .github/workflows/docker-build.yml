@@ -36,6 +36,80 @@ jobs:
             manuscript-checker:1.0 \
             -c "import os; from streamlit.testing.v1 import AppTest; assert os.getuid() != 0; app = AppTest.from_file('app.py').run(timeout=120); assert not app.exception, str(app.exception); assert any('manuscript' in str(t.value).lower() for t in app.title); print('Application validation passed.')"
 
+      - name: Validate offline manuscript screening
+        run: |
+          docker run --rm -i --network none \
+            --entrypoint python \
+            manuscript-checker:1.0 - <<'PY'
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+
+          import pymupdf
+          from docx import Document
+          from manuscript_checker import analyze_manuscript
+
+          marker = "FINAL_VALIDATION_MARKER"
+
+          text = (
+              "Abstract\n"
+              "A descriptive scientific study.\n"
+              "Methods\n"
+              "We evaluated 100 participants.\n"
+              "Results\n"
+              f"{marker}. "
+              "A total of 100 participants were evaluated.\n"
+          )
+
+          with TemporaryDirectory() as directory:
+
+              folder = Path(directory)
+
+              txt_path = folder / "manuscript.txt"
+              txt_path.write_text(text, encoding="utf-8")
+
+              docx_path = folder / "manuscript.docx"
+              document = Document()
+
+              for line in text.splitlines():
+                  document.add_paragraph(line)
+
+              document.save(docx_path)
+
+              pdf_path = folder / "manuscript.pdf"
+
+              with pymupdf.open() as pdf:
+                  page = pdf.new_page()
+                  page.insert_text((72, 72), text)
+                  pdf.save(pdf_path)
+
+              for path in (txt_path, docx_path, pdf_path):
+
+                  result = analyze_manuscript(
+                      str(path),
+                      enable_semantic=False,
+                      enable_rag=False,
+                      enable_llm=False,
+                      authorize_external_transmission=False
+                  )
+
+                  assert marker in result["sections"]["results"]
+
+                  assert result["manuscript_report"]
+
+                  assert result["overall_decision"]["overall_status"] in {
+                      "REVIEW",
+                      "PASS_CANDIDATE"
+                  }
+
+                  assert not result["llm_screening"].get(
+                      "external_transmission_attempted",
+                      False
+                  )
+
+                  print(f"{path.suffix} validation passed.")
+
+          print("Offline manuscript screening validation passed.")
+          PY
       - name: Start Docker Compose deployment
         run: |
           docker compose up -d --no-build
