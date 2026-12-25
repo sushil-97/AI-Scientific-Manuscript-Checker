@@ -177,12 +177,36 @@ def prepare_editorial_finding(finding):
         if (
             isinstance(value, bool)
             or not isinstance(value, (int, float))
-            or not math.isfinite(value)
+            or (
+                isinstance(value, float)
+                and not math.isfinite(value)
+            )
         ):
-
             raise ValueError(
                 f"Invalid numeric field: {field}"
             )
+
+        if field in {
+            "p_value",
+            "significance_threshold",
+            "similarity"
+        }:
+            if not 0 <= value <= 1:
+                raise ValueError(
+                    f"Invalid numeric field: {field}"
+                )
+
+        elif field == "difference":
+            if value != int(value):
+                raise ValueError(
+                    f"Invalid numeric field: {field}"
+                )
+
+        else:
+            if value < 0 or value != int(value):
+                raise ValueError(
+                    f"Invalid numeric field: {field}"
+                )
 
         prepared[field] = value
 
