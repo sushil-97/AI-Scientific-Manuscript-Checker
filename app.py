@@ -826,6 +826,681 @@ def render_scientific_evidence_explorer(result):
         "editorial verification is required."
     )
 
+# ==========================================================
+# SEMANTIC AI RESULTS VISUALIZATION
+# ==========================================================
+
+def render_semantic_ai_results(result):
+
+    semantic = result.get(
+        "semantic_screening",
+        {}
+    ) or {}
+
+    status = semantic.get(
+        "status",
+        "NOT_EVALUATED"
+    )
+
+    display_status_card(
+        "Semantic AI Screening",
+        status,
+        semantic.get("reason")
+    )
+
+    if status != "COMPLETED":
+
+        st.caption(
+            "No completed semantic screening "
+            "results are available."
+        )
+
+        return
+
+    col1, col2, col3 = st.columns(3)
+
+    col1.metric(
+        "Sentences Analyzed",
+        semantic.get(
+            "sentences_analyzed",
+            0
+        )
+    )
+
+    col2.metric(
+        "Candidate Findings",
+        semantic.get(
+            "candidate_count",
+            0
+        )
+    )
+
+    col3.metric(
+        "Similarity Threshold",
+        semantic.get(
+            "similarity_threshold",
+            "Unknown"
+        )
+    )
+
+    findings = semantic.get(
+        "findings",
+        {}
+    ) or {}
+
+    if not any(findings.values()):
+
+        st.info(
+            "No candidate semantic evidence "
+            "met the configured threshold."
+        )
+
+    for category, candidates in findings.items():
+
+        if not candidates:
+
+            continue
+
+        st.markdown(
+            f"### {format_name(category)}"
+        )
+
+        for index, candidate in enumerate(
+            candidates,
+            start=1
+        ):
+
+            st.markdown(
+                f"**Candidate Evidence {index}**"
+            )
+
+            st.caption(
+                "Section: "
+                + str(
+                    candidate.get(
+                        "section",
+                        "Unknown"
+                    )
+                ).title()
+            )
+
+            if candidate.get("sentence"):
+
+                st.info(
+                    candidate["sentence"]
+                )
+
+            similarity = candidate.get(
+                "similarity"
+            )
+
+            if (
+                isinstance(
+                    similarity,
+                    (int, float)
+                )
+                and not isinstance(
+                    similarity,
+                    bool
+                )
+                and -1 <= similarity <= 1
+            ):
+
+                st.write(
+                    f"**Semantic similarity:** "
+                    f"{similarity:.4f}"
+                )
+
+                st.progress(
+                    float(max(0, similarity))
+                )
+
+            if candidate.get(
+                "context_classification"
+            ):
+
+                st.write(
+                    "**Context classification:**",
+                    candidate[
+                        "context_classification"
+                    ]
+                )
+
+            if candidate.get(
+                "reference_statement"
+            ):
+
+                with st.expander(
+                    "View Reference Statement"
+                ):
+
+                    st.write(
+                        candidate[
+                            "reference_statement"
+                        ]
+                    )
+
+            st.divider()
+
+    st.caption(
+        "Semantic similarity measures textual "
+        "relatedness. It does not establish "
+        "scientific correctness, policy compliance "
+        "or the probability that a finding is valid."
+    )
+
+# ==========================================================
+# RAG GUIDELINE RESULTS VISUALIZATION
+# ==========================================================
+
+def render_rag_guideline_results(result):
+
+    rag = result.get(
+        "rag_screening",
+        {}
+    ) or {}
+
+    status = rag.get(
+        "status",
+        "NOT_EVALUATED"
+    )
+
+    display_status_card(
+        "RAG Scientific Guideline Retrieval",
+        status,
+        rag.get("reason")
+    )
+
+    if status == "DISABLED":
+
+        st.caption(
+            "RAG guideline retrieval was "
+            "not enabled for this analysis."
+        )
+
+        return
+
+    frameworks = rag.get(
+        "selected_frameworks",
+        []
+    ) or []
+
+    col1, col2, col3 = st.columns(3)
+
+    col1.metric(
+        "Candidate Frameworks",
+        len(frameworks)
+    )
+
+    col2.metric(
+        "Retrieval Queries",
+        rag.get(
+            "queries_executed",
+            0
+        )
+    )
+
+    col3.metric(
+        "Retrieved Guidelines",
+        rag.get(
+            "retrieved_count",
+            0
+        )
+    )
+
+    if frameworks:
+
+        st.write(
+            "**Candidate reporting frameworks:**",
+            ", ".join(frameworks)
+        )
+
+    else:
+
+        st.info(
+            "No candidate reporting framework "
+            "was identified."
+        )
+
+    st.write(
+        "**Knowledge base version:**",
+        rag.get(
+            "knowledge_base_version",
+            "Unknown"
+        )
+    )
+
+    guidelines = rag.get(
+        "retrieved_guidelines",
+        []
+    ) or []
+
+    if not guidelines:
+
+        st.caption(
+            "No retrieved guideline records "
+            "are available."
+        )
+
+    for guideline in guidelines:
+
+        guideline_id = guideline.get(
+            "guideline_id",
+            "Unknown"
+        )
+
+        topic = format_name(
+            guideline.get(
+                "topic",
+                "Unknown"
+            )
+        )
+
+        with st.expander(
+            f"{guideline_id} — {topic}"
+        ):
+
+            st.write(
+                "**Framework:**",
+                guideline.get(
+                    "framework",
+                    "Unknown"
+                )
+            )
+
+            st.write(
+                "**Guideline version:**",
+                guideline.get(
+                    "guideline_version",
+                    "Unknown"
+                )
+            )
+
+            st.write(
+                "**Source item:**",
+                guideline.get(
+                    "source_item",
+                    "Unknown"
+                )
+            )
+
+            if guideline.get(
+                "recommendation"
+            ):
+
+                st.markdown(
+                    "**Reporting Recommendation**"
+                )
+
+                st.write(
+                    guideline["recommendation"]
+                )
+
+            similarity = guideline.get(
+                "similarity"
+            )
+
+            if (
+                isinstance(
+                    similarity,
+                    (int, float)
+                )
+                and not isinstance(
+                    similarity,
+                    bool
+                )
+                and -1 <= similarity <= 1
+            ):
+
+                st.write(
+                    f"**Retrieval similarity:** "
+                    f"{similarity:.4f}"
+                )
+
+                st.progress(
+                    float(max(0, similarity))
+                )
+
+            if guideline.get(
+                "retrieval_query"
+            ):
+
+                st.write(
+                    "**Retrieval query:**",
+                    guideline["retrieval_query"]
+                )
+
+            source_url = guideline.get(
+                "source_url"
+            )
+
+            if (
+                isinstance(source_url, str)
+                and source_url.startswith(
+                    "https://"
+                )
+            ):
+
+                st.link_button(
+                    "View Original Guideline",
+                    source_url
+                )
+
+            st.caption(
+                "Candidate reporting guidance"
+            )
+
+    st.warning(
+        "The guideline knowledge base has "
+        "partial coverage. Retrieved recommendations "
+        "do not establish manuscript compliance "
+        "or noncompliance."
+    )
+
+# ==========================================================
+# LLM EDITORIAL EXPLANATION VISUALIZATION
+# ==========================================================
+
+def render_llm_editorial_results(result):
+
+    llm = result.get(
+        "llm_screening",
+        {}
+    ) or {}
+
+    status = llm.get(
+        "status",
+        "NOT_EVALUATED"
+    )
+
+    display_status_card(
+        "LLM Editorial Explanations",
+        status,
+        llm.get("reason")
+    )
+
+    if status == "DISABLED":
+
+        st.caption(
+            "LLM editorial explanations were "
+            "not enabled for this analysis."
+        )
+
+        return
+
+    if status == "BLOCKED":
+
+        st.warning(
+            "External transmission was "
+            "not authorized."
+        )
+
+        return
+
+    if status == "NO_FINDINGS":
+
+        st.info(
+            "No supported structured editorial "
+            "findings were available for explanation."
+        )
+
+        return
+
+    if status != "COMPLETED":
+
+        st.warning(
+            "No completed LLM explanation "
+            "is available."
+        )
+
+        if llm.get("error_type"):
+
+            st.caption(
+                "Error category: "
+                + str(llm["error_type"])
+            )
+
+        return
+
+    if not llm.get(
+        "response_validation_passed",
+        False
+    ):
+
+        st.warning(
+            "The LLM response has not passed "
+            "structural validation."
+        )
+
+        return
+
+    st.write(
+        "**AI provider:**",
+        llm.get(
+            "provider",
+            "Unknown"
+        )
+    )
+
+    st.write(
+        "**Model:**",
+        llm.get(
+            "model",
+            "Unknown"
+        )
+    )
+
+    explanation = llm.get(
+        "editorial_explanation",
+        {}
+    ) or {}
+
+    st.subheader(
+        "AI-generated Editorial Summary"
+    )
+
+    if explanation.get("summary"):
+
+        st.text(
+            explanation["summary"]
+        )
+
+    findings = explanation.get(
+        "findings",
+        []
+    ) or []
+
+    if findings:
+
+        st.subheader(
+            "Editorial Finding Explanations"
+        )
+
+        for finding in findings:
+
+            finding_id = finding.get(
+                "finding_id",
+                "Unknown"
+            )
+
+            with st.expander(
+                f"Editorial Finding {finding_id}",
+                expanded=True
+            ):
+
+                st.markdown(
+                    "**Explanation**"
+                )
+
+                st.text(
+                    finding.get(
+                        "explanation",
+                        "Not available"
+                    )
+                )
+
+                st.markdown(
+                    "**Suggested Editorial Action**"
+                )
+
+                st.text(
+                    finding.get(
+                        "recommendation",
+                        "Not available"
+                    )
+                )
+
+    limitations = explanation.get(
+        "limitations",
+        []
+    ) or []
+
+    if limitations:
+
+        st.subheader(
+            "AI-generated Limitations"
+        )
+
+        for limitation in limitations:
+
+            st.text(
+                "• " + str(limitation)
+            )
+
+    st.divider()
+
+    st.subheader(
+        "Editorial Safeguards"
+    )
+
+    safeguards = {
+        "External transmission attempted": (
+            llm.get(
+                "external_transmission_attempted",
+                False
+            )
+        ),
+        "Response structure validated": (
+            llm.get(
+                "response_validation_passed",
+                False
+            )
+        ),
+        "Scientific accuracy verified": (
+            llm.get(
+                "semantic_accuracy_verified",
+                False
+            )
+        ),
+        "Editorial decision modified": (
+            llm.get(
+                "editorial_decision_modified",
+                False
+            )
+        ),
+        "Human verification required": (
+            llm.get(
+                "human_verification_required",
+                True
+            )
+        )
+    }
+
+    for label, value in safeguards.items():
+
+        st.write(
+            f"**{label}:**",
+            "Yes" if value else "No"
+        )
+
+    st.warning(
+        "AI-generated explanations may contain "
+        "errors or unsupported interpretations. "
+        "Structural response validation does not "
+        "establish factual accuracy. All suggested "
+        "editorial actions require human verification."
+    )
+
+
+# ==========================================================
+# HYBRID AI RESULTS DASHBOARD
+# ==========================================================
+
+def render_hybrid_ai_dashboard(result):
+
+    st.divider()
+
+    st.header(
+        "🧠 Hybrid AI Screening Results"
+    )
+
+    st.caption(
+        "Optional semantic screening, scientific "
+        "guideline retrieval and AI-generated "
+        "editorial explanations."
+    )
+
+    ai_modules = {
+        "Semantic AI": "semantic_screening",
+        "RAG Retrieval": "rag_screening",
+        "LLM Explanations": "llm_screening"
+    }
+
+    columns = st.columns(3)
+
+    for column, (label, key) in zip(
+        columns,
+        ai_modules.items()
+    ):
+
+        module = result.get(
+            key,
+            {}
+        ) or {}
+
+        status = module.get(
+            "status",
+            "NOT_EVALUATED"
+        )
+
+        column.metric(
+            label,
+            status
+        )
+
+    semantic_tab, rag_tab, llm_tab = (
+        st.tabs([
+            "Semantic AI",
+            "RAG Guidelines",
+            "LLM Explanations"
+        ])
+    )
+
+    with semantic_tab:
+
+        render_semantic_ai_results(
+            result
+        )
+
+    with rag_tab:
+
+        render_rag_guideline_results(
+            result
+        )
+
+    with llm_tab:
+
+        render_llm_editorial_results(
+            result
+        )
+
+    st.info(
+        "Optional AI findings provide supplementary "
+        "editorial decision support. They do not "
+        "automatically override the rule-based "
+        "screening outcome."
+    )
+    
 def build_editorial_report(
     uploaded_filename,
     manuscript_report,
@@ -2596,6 +3271,14 @@ if uploaded_file is not None:
             # ==================================================
 
             render_scientific_evidence_explorer(
+                result
+            )
+            
+            # ==================================================
+            # HYBRID AI RESULTS DASHBOARD
+            # ==================================================
+
+            render_hybrid_ai_dashboard(
                 result
             )
 
