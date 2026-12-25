@@ -3,6 +3,7 @@ import tempfile
 import os
 
 from manuscript_checker import analyze_manuscript
+APP_VERSION = "1.0"
 
 
 # ==========================================================
@@ -360,6 +361,104 @@ st.info(
     "All findings should be verified by a human editor."
 )
 
+# ==========================================================
+# HYBRID AI SCREENING CONFIGURATION
+# ==========================================================
+
+with st.sidebar:
+
+    st.header("Screening Configuration")
+
+    st.success(
+        "Rule-based screening is always enabled."
+    )
+
+    enable_semantic = st.checkbox(
+        "Enable Semantic AI Screening",
+        value=False,
+        help=(
+            "Identify candidate scientific evidence "
+            "using semantic similarity."
+        )
+    )
+
+    enable_rag = st.checkbox(
+        "Enable RAG Guideline Retrieval",
+        value=False,
+        help=(
+            "Retrieve relevant scientific reporting "
+            "guidelines from CONSORT, STROBE, "
+            "PRISMA and ARRIVE."
+        )
+    )
+
+    enable_llm = st.checkbox(
+        "Enable LLM Editorial Explanations",
+        value=False,
+        help=(
+            "Generate human-readable editorial "
+            "explanations using an external AI provider."
+        )
+    )
+
+    authorize_external_transmission = False
+
+    llm_model = None
+
+    if enable_llm:
+
+        st.warning(
+            "LLM explanations may transmit restricted "
+            "editorial findings to an external AI provider."
+        )
+
+        authorize_external_transmission = st.checkbox(
+            "I am authorized to transmit these findings.",
+            value=False
+        )
+
+        llm_model = st.text_input(
+            "OpenAI Model",
+            value="",
+            help=(
+                "Leave blank to use the "
+                "OPENAI_MODEL environment variable."
+            )
+        ).strip() or None
+
+    st.divider()
+
+    st.subheader("Application Information")
+
+    st.write(f"Version: {APP_VERSION}")
+
+    st.caption(
+        "All scientific findings require "
+        "human editorial verification."
+    )
+
+    st.caption(
+        "AI screening controls will be connected "
+        "to manuscript analysis in Step 287."
+    )
+
+
+# ==========================================================
+# SESSION STATE INITIALIZATION
+# ==========================================================
+
+default_state = {
+    "analysis_result": None,
+    "analysis_completed": False,
+    "uploaded_filename": None,
+    "analysis_error": None
+}
+
+for key, value in default_state.items():
+
+    if key not in st.session_state:
+
+        st.session_state[key] = value
 
 # ==========================================================
 # FILE UPLOAD
