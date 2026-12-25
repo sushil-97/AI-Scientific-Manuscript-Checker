@@ -307,7 +307,525 @@ def display_status_card(title, status, reason=None):
 
     if reason:
         st.write(reason)
-        
+
+# ==========================================================
+# ETHICS EVIDENCE VISUALIZATION
+# ==========================================================
+
+def render_ethics_evidence(result):
+
+    ethics = result.get(
+        "ethics_screening",
+        {}
+    )
+
+    best_evidence = ethics.get(
+        "best_evidence",
+        {}
+    ) or {}
+
+    evidence_categories = {
+        "ethics": "Ethics Approval",
+        "consent": "Informed Consent",
+        "accordance": "Accordance Statement"
+    }
+
+    for key, label in evidence_categories.items():
+
+        st.markdown(f"#### {label}")
+
+        evidence = best_evidence.get(key)
+
+        if isinstance(evidence, dict):
+
+            st.caption(
+                "Manuscript section: "
+                + str(
+                    evidence.get(
+                        "section",
+                        "Unknown"
+                    )
+                ).title()
+            )
+
+            if evidence.get("sentence"):
+
+                st.info(
+                    evidence["sentence"]
+                )
+
+            if evidence.get("keyword"):
+
+                st.write(
+                    "**Detected indicator:**",
+                    evidence["keyword"]
+                )
+
+        else:
+
+            st.caption(
+                "No supporting statement was "
+                "identified by this detector."
+            )
+
+    affiliation = ethics.get(
+        "affiliation_check",
+        {}
+    ) or {}
+
+    st.markdown(
+        "#### Ethics Institution and Affiliation"
+    )
+
+    st.write(
+        "**Matching status:**",
+        affiliation.get(
+            "status",
+            "NOT_ASSESSABLE"
+        )
+    )
+
+    institution_categories = {
+        "ethics_institutions": (
+            "Ethics Approval Institutions"
+        ),
+        "matched_institutions": (
+            "Matched Author Affiliations"
+        ),
+        "unmatched_institutions": (
+            "Unmatched Institutions"
+        )
+    }
+
+    for key, label in (
+        institution_categories.items()
+    ):
+
+        institutions = affiliation.get(
+            key,
+            []
+        ) or []
+
+        if institutions:
+
+            st.write(f"**{label}:**")
+
+            for institution in institutions:
+
+                st.write(f"- {institution}")
+
+    st.caption(
+        "Statement detection and institutional "
+        "matching do not independently verify "
+        "ethics approval or informed consent."
+    )
+
+# ==========================================================
+# STATISTICAL EVIDENCE VISUALIZATION
+# ==========================================================
+
+def render_statistical_evidence(result):
+
+    statistical = result.get(
+        "statistical_report",
+        {}
+    )
+
+    st.markdown(
+        "#### Statistical Consistency"
+    )
+
+    st.write(
+        "**Screening status:**",
+        statistical.get(
+            "status",
+            "NOT_EVALUATED"
+        )
+    )
+
+    claim_checks = statistical.get(
+        "claim_pvalue_checks",
+        []
+    ) or []
+
+    st.metric(
+        "Claim and P-value Comparisons",
+        len(claim_checks)
+    )
+
+    if claim_checks:
+
+        for index, check in enumerate(
+            claim_checks,
+            start=1
+        ):
+
+            st.markdown(
+                f"**Statistical Comparison {index}**"
+            )
+
+            if isinstance(check, dict):
+
+                for key, value in check.items():
+
+                    if isinstance(
+                        value,
+                        (dict, list, tuple)
+                    ):
+
+                        st.write(
+                            f"**{format_name(key)}**"
+                        )
+
+                        st.json(value)
+
+                    else:
+
+                        st.write(
+                            f"**{format_name(key)}:**",
+                            value
+                        )
+
+            else:
+
+                st.write(check)
+
+            st.divider()
+
+    else:
+
+        st.info(
+            "No directly comparable statistical "
+            "claims were identified."
+        )
+
+    st.caption(
+        "Statistical screening findings require "
+        "verification of the reported analysis, "
+        "significance threshold and manuscript context."
+    )
+
+# ==========================================================
+# PARTICIPANT FLOW VISUALIZATION
+# ==========================================================
+
+def render_participant_flow(
+    title,
+    first_label,
+    first_count,
+    second_label,
+    second_count
+):
+
+    st.markdown(f"#### {title}")
+
+    col1, col2, col3 = st.columns(3)
+
+    col1.metric(
+        first_label,
+        first_count
+    )
+
+    col2.metric(
+        second_label,
+        second_count
+    )
+
+    difference = None
+
+    if (
+        isinstance(first_count, (int, float))
+        and not isinstance(first_count, bool)
+        and isinstance(second_count, (int, float))
+        and not isinstance(second_count, bool)
+    ):
+
+        difference = first_count - second_count
+
+    col3.metric(
+        "Numerical Difference",
+        difference
+        if difference is not None
+        else "Unknown"
+    )
+
+    if (
+        difference is not None
+        and first_count > 0
+        and second_count >= 0
+    ):
+
+        maximum = max(
+            first_count,
+            second_count
+        )
+
+        st.write(
+            f"**{first_label}: {first_count}**"
+        )
+
+        st.progress(
+            min(
+                1.0,
+                float(first_count / maximum)
+            )
+        )
+
+        st.write(
+            f"**{second_label}: {second_count}**"
+        )
+
+        st.progress(
+            min(
+                1.0,
+                float(second_count / maximum)
+            )
+        )
+
+    st.caption(
+        "The numerical difference does not "
+        "automatically indicate a discrepancy. "
+        "The participant populations and study "
+        "context must be verified."
+    )
+
+# ==========================================================
+# SAMPLE SIZE EVIDENCE VISUALIZATION
+# ==========================================================
+
+def render_sample_size_evidence(result):
+
+    sample = result.get(
+        "sample_size_screening",
+        {}
+    )
+
+    st.markdown(
+        "#### Sample Size Consistency"
+    )
+
+    st.write(
+        "**Screening status:**",
+        sample.get(
+            "status",
+            "NOT_EVALUATED"
+        )
+    )
+
+    comparisons = sample.get(
+        "same_role_comparisons",
+        []
+    ) or []
+
+    st.metric(
+        "Same-Role Comparisons",
+        len(comparisons)
+    )
+
+    if comparisons:
+
+        for index, comparison in enumerate(
+            comparisons,
+            start=1
+        ):
+
+            st.markdown(
+                f"**Sample Size Comparison {index}**"
+            )
+
+            if isinstance(comparison, dict):
+
+                for key, value in comparison.items():
+
+                    if isinstance(
+                        value,
+                        (dict, list, tuple)
+                    ):
+
+                        st.write(
+                            f"**{format_name(key)}**"
+                        )
+
+                        st.json(value)
+
+                    else:
+
+                        st.write(
+                            f"**{format_name(key)}:**",
+                            value
+                        )
+
+            else:
+
+                st.write(comparison)
+
+            st.divider()
+
+    else:
+
+        st.caption(
+            "No same-role comparisons were identified."
+        )
+
+    # --------------------------------------------------
+    # SCREENING TO RANDOMIZATION
+    # --------------------------------------------------
+
+    screening = sample.get(
+        "screening_to_randomization"
+    )
+
+    if isinstance(screening, dict):
+
+        render_participant_flow(
+            title="Screening-to-Randomization Flow",
+            first_label="Screened",
+            first_count=screening.get("screened"),
+            second_label="Randomized",
+            second_count=screening.get("randomized")
+        )
+
+        evidence = screening.get(
+            "evidence"
+        )
+
+        if isinstance(evidence, dict):
+
+            st.caption(
+                "Section: "
+                + str(
+                    evidence.get(
+                        "section",
+                        "Unknown"
+                    )
+                ).title()
+            )
+
+            if evidence.get("text"):
+
+                st.info(evidence["text"])
+
+        st.divider()
+
+    # --------------------------------------------------
+    # RANDOMIZATION TO ALLOCATION
+    # --------------------------------------------------
+
+    allocation = sample.get(
+        "allocation_consistency"
+    )
+
+    if isinstance(allocation, dict):
+
+        render_participant_flow(
+            title="Randomization-to-Allocation Flow",
+            first_label="Randomized",
+            first_count=allocation.get(
+                "randomized"
+            ),
+            second_label="Allocated Total",
+            second_count=allocation.get(
+                "allocated_total"
+            )
+        )
+
+        allocation_status = allocation.get(
+            "result",
+            "NOT_EVALUATED"
+        )
+
+        st.write(
+            f"{status_icon(allocation_status)} "
+            f"**Allocation status:** "
+            f"`{allocation_status}`"
+        )
+
+        st.write(
+            "**Participants per arm:**",
+            allocation.get(
+                "allocated_per_arm",
+                "Unknown"
+            )
+        )
+
+        st.write(
+            "**Number of arms:**",
+            allocation.get(
+                "number_of_arms",
+                "Unknown"
+            )
+        )
+
+        evidence = allocation.get(
+            "evidence"
+        )
+
+        if isinstance(evidence, dict):
+
+            st.caption(
+                "Section: "
+                + str(
+                    evidence.get(
+                        "section",
+                        "Unknown"
+                    )
+                ).title()
+            )
+
+            if evidence.get("text"):
+
+                st.info(evidence["text"])
+
+    st.caption(
+        "Sample size findings are candidate "
+        "editorial observations and must be "
+        "interpreted in the context of the study."
+    )
+
+# ==========================================================
+# SCIENTIFIC EVIDENCE EXPLORER
+# ==========================================================
+
+def render_scientific_evidence_explorer(result):
+
+    st.divider()
+
+    st.header(
+        "🔎 Scientific Evidence Explorer"
+    )
+
+    st.caption(
+        "Inspect the supporting manuscript evidence "
+        "and calculations used by the automated "
+        "scientific screening modules."
+    )
+
+    ethics_tab, statistical_tab, sample_tab = (
+        st.tabs([
+            "Ethics & Consent",
+            "Statistical Evidence",
+            "Sample Size Evidence"
+        ])
+    )
+
+    with ethics_tab:
+
+        render_ethics_evidence(result)
+
+    with statistical_tab:
+
+        render_statistical_evidence(result)
+
+    with sample_tab:
+
+        render_sample_size_evidence(result)
+
+    st.info(
+        "All displayed evidence represents automated "
+        "screening observations. Independent human "
+        "editorial verification is required."
+    )
+
 def build_editorial_report(
     uploaded_filename,
     manuscript_report,
@@ -2071,6 +2589,15 @@ if uploaded_file is not None:
                     st.write(
                         "None"
                     )
+
+
+            # ==================================================
+            # SCIENTIFIC EVIDENCE EXPLORER
+            # ==================================================
+
+            render_scientific_evidence_explorer(
+                result
+            )
 
             # ==========================================================
             # DOWNLOAD EDITORIAL REPORT
