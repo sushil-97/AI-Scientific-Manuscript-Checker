@@ -1,8 +1,7 @@
-streamlit
+streamlit>=1.40,<2
 pymupdf
 nltk
 pytest
 python-docx
 sentence-transformers==3.4.1
 openai>=1.68.2,<3
-streamlit>=1.40,<2
