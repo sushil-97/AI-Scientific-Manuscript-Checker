@@ -28,9 +28,7 @@ EDITORIAL_MODULE_MAPPING = {
 # EXTRACT STRUCTURED EDITORIAL FINDINGS
 # ==================================================
 
-def extract_llm_editorial_findings(
-    manuscript_report
-):
+def extract_llm_editorial_findings(manuscript_report):
 
     if not isinstance(manuscript_report, dict):
 
@@ -42,9 +40,38 @@ def extract_llm_editorial_findings(
 
     seen = set()
 
-    report_sections = [
-        manuscript_report
-    ]
+    # --------------------------------------------------
+    # REUSABLE FINDING VALIDATION
+    # --------------------------------------------------
+
+    def add_finding(module, status):
+
+        if not isinstance(status, str):
+
+            return
+
+        if status not in SUPPORTED_FINDING_STATUSES:
+
+            return
+
+        key = (module, status)
+
+        if key in seen:
+
+            return
+
+        seen.add(key)
+
+        findings.append({
+            "module": module,
+            "status": status
+        })
+
+    # --------------------------------------------------
+    # IDENTIFY REPORT SECTIONS
+    # --------------------------------------------------
+
+    report_sections = [manuscript_report]
 
     for section in manuscript_report.values():
 
@@ -52,7 +79,32 @@ def extract_llm_editorial_findings(
 
             report_sections.append(section)
 
+    # --------------------------------------------------
+    # EXTRACT EDITORIAL FINDINGS
+    # --------------------------------------------------
+
     for section in report_sections:
+
+        # Ethics and informed consent use
+        # separate status fields.
+
+        ethics_consent = section.get(
+            "ethics_consent"
+        )
+
+        if isinstance(ethics_consent, dict):
+
+            add_finding(
+                "ethics",
+                ethics_consent.get("ethics_status")
+            )
+
+            add_finding(
+                "informed_consent",
+                ethics_consent.get("consent_status")
+            )
+
+        # Existing generic editorial modules.
 
         for source_module, target_module in (
             EDITORIAL_MODULE_MAPPING.items()
@@ -62,36 +114,16 @@ def extract_llm_editorial_findings(
                 source_module
             )
 
-            if not isinstance(
-                module_report, dict
-            ):
+            if not isinstance(module_report, dict):
 
                 continue
 
-            status = module_report.get("status")
-
-            if (
-                not isinstance(status, str)
-                or status not in SUPPORTED_FINDING_STATUSES
-            ):
-
-                continue
-
-            key = (target_module, status)
-
-            if key in seen:
-
-                continue
-
-            seen.add(key)
-
-            findings.append({
-                "module": target_module,
-                "status": status
-            })
+            add_finding(
+                target_module,
+                module_report.get("status")
+            )
 
     return findings
-
 
 # ==================================================
 # EXTRACT RETRIEVED GUIDELINE EVIDENCE
