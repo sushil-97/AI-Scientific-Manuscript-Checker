@@ -5,6 +5,7 @@ import hashlib
 import json
 from datetime import datetime, timezone
 from manuscript_checker import analyze_manuscript
+from llm_provider import resolve_llm_model
 APP_VERSION = "1.0"
 
 
@@ -43,6 +44,28 @@ def reset_analysis_state():
 
     st.session_state["manuscript_fingerprint"] = None
 
+
+def reset_manuscript_authorization():
+
+    st.session_state[
+        "llm_upload_authorization"
+    ] = False
+
+
+def reset_llm_authorization():
+
+    st.session_state[
+        "llm_general_authorization"
+    ] = False
+
+    reset_manuscript_authorization()
+
+
+def on_manuscript_upload_change():
+
+    reset_analysis_state()
+
+    reset_llm_authorization()
 
 def run_manuscript_analysis(
     uploaded_file,
@@ -2453,36 +2476,53 @@ with st.sidebar:
     enable_llm = st.checkbox(
         "Enable LLM Editorial Explanations",
         value=False,
+        key="llm_enabled",
+        on_change=reset_llm_authorization,
         help=(
-            "Generate human-readable editorial "
-            "explanations using an external AI provider."
+            "Generate editorial explanations using "
+            "an external AI provider."
         )
     )
 
     authorize_external_transmission = False
-
     llm_model = None
+    model_configuration_valid = True
 
     if enable_llm:
 
         st.warning(
-            "LLM explanations may transmit restricted "
-            "editorial findings to an external AI provider."
+            "Structured findings may contain confidential "
+            "scientific information and may be transmitted "
+            "to an external AI provider."
         )
 
         authorize_external_transmission = st.checkbox(
             "I am authorized to transmit these findings.",
-            value=False
+            key="llm_general_authorization",
+            on_change=reset_manuscript_authorization
         )
 
-        llm_model = st.text_input(
+        model_input = st.text_input(
             "OpenAI Model",
             value="",
             help=(
-                "Leave blank to use the "
-                "OPENAI_MODEL environment variable."
+                "Enter a model identifier, never an API key. "
+                "Leave blank to use OPENAI_MODEL."
             )
-        ).strip() or None
+        ).strip()
+
+        if model_input:
+            try:
+                llm_model = resolve_llm_model(
+                    model_input
+                )
+
+            except ValueError:
+                model_configuration_valid = False
+
+                st.error(
+                    "Invalid OpenAI model identifier."
+                )
 
     st.divider()
 
@@ -2525,11 +2565,20 @@ for key, value in default_state.items():
 
 st.header("Upload Manuscript")
 
-uploaded_file = st.file_uploader(
-    "Upload a scientific manuscript",
-    type=["pdf", "docx","txt"]
+st.warning(
+    "Only upload manuscripts you are authorized "
+    "to process. Do not upload confidential "
+    "manuscripts to a public or unapproved "
+    "deployment. Exported reports may contain "
+    "unpublished evidence."
 )
 
+uploaded_file = st.file_uploader(
+    "Upload a scientific manuscript",
+    type=["pdf", "docx", "txt"],
+    key="manuscript_upload",
+    on_change=on_manuscript_upload_change
+)
 
 # ==========================================================
 # ANALYSIS
@@ -2583,31 +2632,28 @@ if uploaded_file is not None:
         "enable_semantic": enable_semantic,
         "enable_rag": enable_rag,
         "enable_llm": enable_llm,
-        "authorize_external_transmission": (
-            authorize_external_transmission
-        ),
+        "authorize_external_transmission": False,
         "llm_model": llm_model
     }
 
     if enable_llm:
 
+        manuscript_authorized = st.checkbox(
+            "Authorize external transmission "
+            "for this specific manuscript",
+            key="llm_upload_authorization"
+        )
+
         current_settings[
             "authorize_external_transmission"
         ] = (
             authorize_external_transmission
-            and st.checkbox(
-                "Authorize external transmission "
-                "for this specific manuscript",
-                value=False,
-                key=(
-                    "llm_upload_authorization_"
-                    + current_fingerprint
-                )
-            )
+            and manuscript_authorized
         )
 
     if st.button(
         "Analyze Manuscript",
+        disabled=not model_configuration_valid,
         type="primary",
         use_container_width=True
     ):
