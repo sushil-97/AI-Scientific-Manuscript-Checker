@@ -14,8 +14,25 @@ from rag_screening import build_rag_screening_report
 from llm_screening import build_llm_screening_report
 
 # Ensure tokenizer resources are available
-nltk.download("punkt", quiet=True)
-nltk.download("punkt_tab", quiet=True)
+for resource in ("punkt", "punkt_tab"):
+
+    try:
+
+        nltk.data.find(
+            f"tokenizers/{resource}"
+        )
+
+    except LookupError:
+
+        if not nltk.download(
+            resource,
+            quiet=True
+        ):
+
+            raise RuntimeError(
+                f"Required NLTK resource unavailable: {resource}"
+            )
+            
 
 SECTION_PATTERNS = {'abstract': ['^abstract$'],
  'competing_interests': ['^(?:\\d+\\.?\\s*)?(competing interests|conflict of interest|conflicts of '
