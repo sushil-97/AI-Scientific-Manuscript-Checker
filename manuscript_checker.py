@@ -5507,14 +5507,6 @@ def analyze_manuscript_text(
     das_result = detect_data_availability_statement(sections)
     das_text = build_das_text(das_result)
 
-    print("\n===== DAS EVIDENCE DEBUG =====")
-
-    for i, item in enumerate(das_result["evidence"]):
-        print("ITEM:", i)
-        print(item)
-        print("-" * 70)
-    
-    print("===== END DAS EVIDENCE DEBUG =====\n")
  
     identifiers_found = detect_persistent_identifiers(das_text)
  
@@ -5553,41 +5545,15 @@ def analyze_manuscript_text(
     # 8. Statistical Consistency
     pvalue_findings = extract_pvalues_by_section(sections)
 
-    print("\n===== P-VALUE DEBUG =====")
-
-    for finding in pvalue_findings:
-        print(finding)
-    
-    print("\n===== END P-VALUE DEBUG =====")
  
     for finding in pvalue_findings:
         parsed = parse_pvalue(finding["value"])
         finding.update(parsed)
     statistical_report = build_statistical_consistency_report(sections, pvalue_findings)
-    print("\n=== STATISTICAL DEBUG ===")
 
-    for item in statistical_report.get("claim_pvalue_checks", []):
-        print(item)
-    
-    print("=== END DEBUG ===\n")
     print("✓ Statistical Consistency Screening Completed")
 
     # 9. Sample Size Consistency
-    print("\n===== RESULTS SECTION DEBUG =====")
-
-    results_text = sections.get("results", "")
-    
-    print(results_text)
-    
-    print("\n===== TARGET CHECK =====")
-    print("441 present:", "441" in results_text)
-    print("394 present:", "394" in results_text)
-    print("47 present:", "47" in results_text)
-    
-    print("newborn present:", "newborn" in results_text.lower())
-    print("babies present:", "babies" in results_text.lower())
-    
-    print("===== END RESULTS SECTION DEBUG =====\n")
  
     sample_size_findings = extract_sample_sizes(sections)
     sample_size_findings = add_sample_size_roles(sample_size_findings)
