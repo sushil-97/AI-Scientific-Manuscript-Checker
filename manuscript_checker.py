@@ -11,6 +11,7 @@ from trial_registration import (
 )
 from semantic_screening import screen_semantic_evidence
 from rag_screening import build_rag_screening_report
+from llm_screening import build_llm_screening_report
 
 # Ensure tokenizer resources are available
 nltk.download("punkt", quiet=True)
@@ -5454,7 +5455,10 @@ def build_overall_editorial_decision(
 def analyze_manuscript_text(
     full_text,
     enable_semantic=False,
-    enable_rag=False
+    enable_rag=False,
+    enable_llm=False,
+    authorize_external_transmission=False,
+    llm_model=None
 ):
     print("=" * 70)
     print("AI SCIENTIFIC MANUSCRIPT ANALYSIS (COMPLETE - 10 STAGES)")
@@ -5672,7 +5676,23 @@ def analyze_manuscript_text(
     manuscript_report["rag_screening"] = (
         rag_screening
     )
+    
+    llm_screening = build_llm_screening_report(
+        manuscript_report=manuscript_report,
+        rag_screening=rag_screening,
+        enabled=enable_llm,
+        authorize_external_transmission=(
+            authorize_external_transmission
+        ),
+        model=llm_model
+    )
 
+    manuscript_report["llm_screening"] = llm_screening
+
+    if llm_screening["status"] == "COMPLETED":
+
+        print("✓ LLM Editorial Explanation Generated")
+        
 
     return {
         "sections": sections,
@@ -5695,6 +5715,7 @@ def analyze_manuscript_text(
         "reproducibility_report": reproducibility_report,
         "semantic_screening": semantic_screening,
         "rag_screening": rag_screening,
+        "llm_screening": llm_screening,
         "manuscript_report": manuscript_report,
         "overall_decision": overall_decision
     }
@@ -5705,7 +5726,10 @@ def analyze_manuscript_text(
 def analyze_manuscript(
     file_path,
     enable_semantic=False,
-    enable_rag=False
+    enable_rag=False,
+    enable_llm=False,
+    authorize_external_transmission=False,
+    llm_model=None
 ):
     """
     Complete manuscript analysis pipeline.
@@ -5791,6 +5815,12 @@ def analyze_manuscript(
     final_analysis = analyze_manuscript_text(
         full_text,
         enable_semantic=enable_semantic,
-        enable_rag=enable_rag
+        enable_rag=enable_rag,
+        enable_llm=enable_llm,
+        authorize_external_transmission=(
+            authorize_external_transmission
+        ),
+        llm_model=llm_model
     )
+    
     return final_analysis
