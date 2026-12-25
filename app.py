@@ -1,7 +1,7 @@
 import streamlit as st
 import tempfile
 import os
-
+import hashlib
 from manuscript_checker import analyze_manuscript
 APP_VERSION = "1.0"
 
@@ -16,7 +16,101 @@ st.set_page_config(
     layout="wide"
 )
 
+# ==========================================================
+# MANUSCRIPT ANALYSIS MANAGEMENT
+# ==========================================================
 
+def calculate_manuscript_fingerprint(uploaded_file):
+
+    return hashlib.sha256(
+        uploaded_file.getvalue()
+    ).hexdigest()
+
+
+def reset_analysis_state():
+
+    st.session_state["analysis_result"] = None
+
+    st.session_state["analysis_completed"] = False
+
+    st.session_state["uploaded_filename"] = None
+
+    st.session_state["analysis_error"] = None
+
+    st.session_state["analysis_settings"] = None
+
+    st.session_state["manuscript_fingerprint"] = None
+
+
+def run_manuscript_analysis(
+    uploaded_file,
+    settings
+):
+
+    temp_path = None
+
+    try:
+
+        file_extension = os.path.splitext(
+            uploaded_file.name
+        )[1].lower()
+
+        if file_extension not in {
+            ".pdf",
+            ".docx",
+            ".txt"
+        }:
+
+            raise ValueError(
+                "Unsupported manuscript format."
+            )
+
+        if uploaded_file.size == 0:
+
+            raise ValueError(
+                "The uploaded manuscript is empty."
+            )
+
+        with tempfile.NamedTemporaryFile(
+            delete=False,
+            suffix=file_extension
+        ) as temp_file:
+
+            temp_path = temp_file.name
+
+            temp_file.write(
+                uploaded_file.getbuffer()
+            )
+
+        result = analyze_manuscript(
+            temp_path,
+            enable_semantic=settings[
+                "enable_semantic"
+            ],
+            enable_rag=settings[
+                "enable_rag"
+            ],
+            enable_llm=settings[
+                "enable_llm"
+            ],
+            authorize_external_transmission=settings[
+                "authorize_external_transmission"
+            ],
+            llm_model=settings[
+                "llm_model"
+            ]
+        )
+
+        return result
+
+    finally:
+
+        if (
+            temp_path
+            and os.path.exists(temp_path)
+        ):
+
+            os.remove(temp_path)
 # ==========================================================
 # HELPER FUNCTIONS
 # ==========================================================
@@ -438,10 +532,9 @@ with st.sidebar:
     )
 
     st.caption(
-        "AI screening controls will be connected "
-        "to manuscript analysis in Step 287."
+        "Optional AI screening settings are applied "
+        "when manuscript analysis is initiated."
     )
-
 
 # ==========================================================
 # SESSION STATE INITIALIZATION
@@ -451,7 +544,9 @@ default_state = {
     "analysis_result": None,
     "analysis_completed": False,
     "uploaded_filename": None,
-    "analysis_error": None
+    "analysis_error": None,
+    "manuscript_fingerprint": None,
+    "analysis_settings": None
 }
 
 for key, value in default_state.items():
@@ -476,20 +571,76 @@ uploaded_file = st.file_uploader(
 # ANALYSIS
 # ==========================================================
 
+if uploaded_file is None:
+
+    reset_analysis_state()
+
+
 if uploaded_file is not None:
 
     st.success(
-        f"Manuscript ready for analysis: {uploaded_file.name}"
+        f"Manuscript ready for analysis: "
+        f"{uploaded_file.name}"
     )
-
-    # --------------------------------------------------
-    # Developer Debug Mode
-    # --------------------------------------------------
 
     show_debug = st.sidebar.checkbox(
         "Developer Debug Mode",
         value=False
     )
+
+    current_fingerprint = (
+        calculate_manuscript_fingerprint(
+            uploaded_file
+        )
+    )
+
+    if (
+        st.session_state["manuscript_fingerprint"]
+        != current_fingerprint
+        or st.session_state["uploaded_filename"]
+        != uploaded_file.name
+    ):
+
+        reset_analysis_state()
+
+        st.session_state[
+            "manuscript_fingerprint"
+        ] = current_fingerprint
+
+        st.session_state[
+            "uploaded_filename"
+        ] = uploaded_file.name
+
+        st.session_state[
+            "llm_upload_authorization"
+        ] = False
+
+    current_settings = {
+        "enable_semantic": enable_semantic,
+        "enable_rag": enable_rag,
+        "enable_llm": enable_llm,
+        "authorize_external_transmission": (
+            authorize_external_transmission
+        ),
+        "llm_model": llm_model
+    }
+
+    if enable_llm:
+
+        current_settings[
+            "authorize_external_transmission"
+        ] = (
+            authorize_external_transmission
+            and st.checkbox(
+                "Authorize external transmission "
+                "for this specific manuscript",
+                value=False,
+                key=(
+                    "llm_upload_authorization_"
+                    + current_fingerprint
+                )
+            )
+        )
 
     if st.button(
         "Analyze Manuscript",
@@ -497,40 +648,80 @@ if uploaded_file is not None:
         use_container_width=True
     ):
 
-        temp_path = None
+        st.session_state["analysis_result"] = None
+
+        st.session_state["analysis_completed"] = False
+
+        st.session_state["analysis_error"] = None
+
+        st.session_state["analysis_settings"] = None
 
         try:
 
-            # --------------------------------------------------
-            # SAVE TEMPORARY PDF
-            # --------------------------------------------------
+            with st.spinner(
+                "Analyzing manuscript..."
+            ):
 
-            file_extension = os.path.splitext(
-                uploaded_file.name
-            )[1].lower()
-            
-            with tempfile.NamedTemporaryFile(
-                delete=False,
-                suffix=file_extension
-            ) as temp_file:
-
-                temp_file.write(
-                    uploaded_file.getbuffer()
+                result = run_manuscript_analysis(
+                    uploaded_file,
+                    current_settings
                 )
 
-                temp_path = temp_file.name
+            st.session_state[
+                "analysis_result"
+            ] = result
 
+            st.session_state[
+                "analysis_completed"
+            ] = True
 
-            # --------------------------------------------------
-            # ANALYZE MANUSCRIPT
-            # --------------------------------------------------
+            st.session_state[
+                "analysis_settings"
+            ] = current_settings.copy()
 
-            with st.spinner("Analyzing manuscript..."):
+        except Exception as error:
 
-                result = analyze_manuscript(
-                    temp_path
-                )
+            st.session_state[
+                "analysis_error"
+            ] = type(error).__name__
 
+    if st.session_state["analysis_error"]:
+
+        st.error(
+            "Manuscript analysis failed. "
+            "Please verify the file and configuration."
+        )
+
+        if show_debug:
+
+            st.caption(
+                "Error type: "
+                + st.session_state["analysis_error"]
+            )
+
+    if (
+        st.session_state["analysis_completed"]
+        and st.session_state["analysis_result"]
+        is not None
+    ):
+
+        if (
+            st.session_state["analysis_settings"]
+            != current_settings
+        ):
+
+            st.warning(
+                "Screening settings have changed. "
+                "The displayed results belong to the "
+                "previous analysis. Run the analysis "
+                "again to apply the new settings."
+            )
+
+        try:
+
+            result = st.session_state[
+                "analysis_result"
+            ]
 
             # --------------------------------------------------
             # DEVELOPER DEBUG OUTPUT
@@ -1638,24 +1829,16 @@ if uploaded_file is not None:
                 )
 
 
-        except Exception as e:
-            st.error(f"Analysis failed: {e}")
-        
-            import traceback
-            st.code(traceback.format_exc())
+        except Exception as error:
 
+            st.error(
+                "The manuscript analysis completed, "
+                "but the results could not be displayed."
+            )
 
-        finally:
+            if show_debug:
 
-            # --------------------------------------------------
-            # DELETE TEMPORARY PDF
-            # --------------------------------------------------
-
-            if (
-                temp_path
-                and os.path.exists(temp_path)
-            ):
-
-                os.remove(
-                    temp_path
+                st.caption(
+                    "Display error type: "
+                    + type(error).__name__
                 )
