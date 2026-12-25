@@ -2,6 +2,8 @@ import streamlit as st
 import tempfile
 import os
 import hashlib
+import json
+from datetime import datetime, timezone
 from manuscript_checker import analyze_manuscript
 APP_VERSION = "1.0"
 
@@ -1500,6 +1502,642 @@ def render_hybrid_ai_dashboard(result):
         "automatically override the rule-based "
         "screening outcome."
     )
+
+
+# ==========================================================
+# ENHANCED EDITORIAL TEXT REPORT
+# ==========================================================
+
+def build_enhanced_editorial_report(
+    uploaded_filename,
+    result
+):
+
+    manuscript_report = result["manuscript_report"]
+
+    overall = result["overall_decision"]
+
+    original_report = build_editorial_report(
+        uploaded_filename,
+        manuscript_report,
+        overall
+    )
+
+    lines = [original_report, ""]
+
+    lines.append("=" * 65)
+    lines.append("EXTENDED SCIENTIFIC SCREENING")
+    lines.append("=" * 65)
+
+    lines.append(
+        f"Application Version: {APP_VERSION}"
+    )
+
+    lines.append(
+        "Exported At (UTC): "
+        + datetime.now(timezone.utc).isoformat()
+    )
+
+    lines.append("")
+
+    # --------------------------------------------------
+    # CLINICAL TRIAL REGISTRATION
+    # --------------------------------------------------
+
+    lines.append("CLINICAL TRIAL REGISTRATION")
+    lines.append("-" * 65)
+
+    editorial = manuscript_report.get(
+        "editorial_screening",
+        {}
+    )
+
+    trial = editorial.get(
+        "trial_registration",
+        {}
+    )
+
+    lines.append(
+        f"Status: "
+        f"{trial.get('status', 'NOT_EVALUATED')}"
+    )
+
+    lines.append(
+        f"Reason: "
+        f"{trial.get('reason', 'Not available')}"
+    )
+
+    registration_ids = trial.get(
+        "registration_ids",
+        []
+    ) or []
+
+    current_study_ids = trial.get(
+        "current_study_ids",
+        []
+    ) or []
+
+    lines.append(
+        "Detected Registration IDs: "
+        + (
+            ", ".join(registration_ids)
+            if registration_ids
+            else "None detected"
+        )
+    )
+
+    lines.append(
+        "Current Study Candidates: "
+        + (
+            ", ".join(current_study_ids)
+            if current_study_ids
+            else "None detected"
+        )
+    )
+
+    lines.append(
+        "Registration validity and timing require "
+        "independent editorial verification."
+    )
+
+    lines.append("")
+
+    # --------------------------------------------------
+    # SEMANTIC AI SCREENING
+    # --------------------------------------------------
+
+    lines.append("SEMANTIC AI SCREENING")
+    lines.append("-" * 65)
+
+    semantic = result.get(
+        "semantic_screening",
+        {}
+    ) or {}
+
+    lines.append(
+        f"Status: "
+        f"{semantic.get('status', 'NOT_EVALUATED')}"
+    )
+
+    if semantic.get("reason"):
+
+        lines.append(
+            f"Reason: {semantic['reason']}"
+        )
+
+    if semantic.get("status") == "COMPLETED":
+
+        lines.append(
+            "Sentences Analyzed: "
+            + str(
+                semantic.get(
+                    "sentences_analyzed",
+                    0
+                )
+            )
+        )
+
+        lines.append(
+            "Candidate Findings: "
+            + str(
+                semantic.get(
+                    "candidate_count",
+                    0
+                )
+            )
+        )
+
+        lines.append(
+            "Similarity Threshold: "
+            + str(
+                semantic.get(
+                    "similarity_threshold",
+                    "Unknown"
+                )
+            )
+        )
+
+        findings = semantic.get(
+            "findings",
+            {}
+        ) or {}
+
+        for category, candidates in findings.items():
+
+            if not candidates:
+
+                continue
+
+            lines.append("")
+            lines.append(format_name(category))
+
+            for candidate in candidates:
+
+                lines.append(
+                    "Section: "
+                    + str(
+                        candidate.get(
+                            "section",
+                            "Unknown"
+                        )
+                    )
+                )
+
+                lines.append(
+                    "Similarity: "
+                    + str(
+                        candidate.get(
+                            "similarity",
+                            "Unknown"
+                        )
+                    )
+                )
+
+                lines.append(
+                    "Evidence: "
+                    + str(
+                        candidate.get(
+                            "sentence",
+                            "Not available"
+                        )
+                    )
+                )
+
+                lines.append(
+                    "Reference Statement: "
+                    + str(
+                        candidate.get(
+                            "reference_statement",
+                            "Not available"
+                        )
+                    )
+                )
+
+                lines.append("")
+
+    lines.append(
+        "Semantic similarity does not establish "
+        "scientific correctness or policy compliance."
+    )
+
+    lines.append("")
+
+    # --------------------------------------------------
+    # RAG GUIDELINE RETRIEVAL
+    # --------------------------------------------------
+
+    lines.append("RAG GUIDELINE RETRIEVAL")
+    lines.append("-" * 65)
+
+    rag = result.get(
+        "rag_screening",
+        {}
+    ) or {}
+
+    lines.append(
+        f"Status: "
+        f"{rag.get('status', 'NOT_EVALUATED')}"
+    )
+
+    if rag.get("reason"):
+
+        lines.append(
+            f"Reason: {rag['reason']}"
+        )
+
+    frameworks = rag.get(
+        "selected_frameworks",
+        []
+    ) or []
+
+    lines.append(
+        "Candidate Frameworks: "
+        + (
+            ", ".join(frameworks)
+            if frameworks
+            else "None"
+        )
+    )
+
+    lines.append(
+        "Knowledge Base Version: "
+        + str(
+            rag.get(
+                "knowledge_base_version",
+                "Not available"
+            )
+        )
+    )
+
+    guidelines = rag.get(
+        "retrieved_guidelines",
+        []
+    ) or []
+
+    lines.append(
+        f"Retrieved Guidelines: {len(guidelines)}"
+    )
+
+    for guideline in guidelines:
+
+        lines.append("")
+
+        lines.append(
+            f"Guideline ID: "
+            f"{guideline.get('guideline_id', 'Unknown')}"
+        )
+
+        lines.append(
+            f"Framework: "
+            f"{guideline.get('framework', 'Unknown')}"
+        )
+
+        lines.append(
+            f"Version: "
+            f"{guideline.get('guideline_version', 'Unknown')}"
+        )
+
+        lines.append(
+            f"Topic: "
+            f"{format_name(guideline.get('topic', 'Unknown'))}"
+        )
+
+        lines.append(
+            f"Recommendation: "
+            f"{guideline.get('recommendation', 'Not available')}"
+        )
+
+        lines.append(
+            f"Similarity: "
+            f"{guideline.get('similarity', 'Unknown')}"
+        )
+
+        lines.append(
+            f"Source: "
+            f"{guideline.get('source_url', 'Not available')}"
+        )
+
+        lines.append(
+            f"Source Item: "
+            f"{guideline.get('source_item', 'Unknown')}"
+        )
+
+    lines.append("")
+
+    lines.append(
+        "Guideline coverage is partial. "
+        "Manuscript compliance has not been assessed."
+    )
+
+    lines.append("")
+
+    # --------------------------------------------------
+    # LLM EDITORIAL EXPLANATIONS
+    # --------------------------------------------------
+
+    lines.append("LLM EDITORIAL EXPLANATIONS")
+    lines.append("-" * 65)
+
+    llm = result.get(
+        "llm_screening",
+        {}
+    ) or {}
+
+    lines.append(
+        f"Status: "
+        f"{llm.get('status', 'NOT_EVALUATED')}"
+    )
+
+    if llm.get("reason"):
+
+        lines.append(
+            f"Reason: {llm['reason']}"
+        )
+
+    if (
+        llm.get("status") == "COMPLETED"
+        and llm.get("response_validation_passed")
+        is True
+    ):
+
+        lines.append(
+            f"Provider: "
+            f"{llm.get('provider', 'Unknown')}"
+        )
+
+        lines.append(
+            f"Model: "
+            f"{llm.get('model', 'Unknown')}"
+        )
+
+        explanation = llm.get(
+            "editorial_explanation",
+            {}
+        ) or {}
+
+        lines.append("")
+        lines.append("AI-generated Summary:")
+
+        lines.append(
+            str(
+                explanation.get(
+                    "summary",
+                    "Not available"
+                )
+            )
+        )
+
+        for finding in explanation.get(
+            "findings",
+            []
+        ):
+
+            lines.append("")
+
+            lines.append(
+                f"Finding ID: "
+                f"{finding.get('finding_id', 'Unknown')}"
+            )
+
+            lines.append(
+                f"Explanation: "
+                f"{finding.get('explanation', 'Not available')}"
+            )
+
+            lines.append(
+                f"Suggested Action: "
+                f"{finding.get('recommendation', 'Not available')}"
+            )
+
+        lines.append("")
+        lines.append("AI-generated Limitations:")
+
+        for limitation in explanation.get(
+            "limitations",
+            []
+        ):
+
+            lines.append(
+                f"- {limitation}"
+            )
+
+    lines.append("")
+
+    safeguards = {
+        "External Transmission Attempted": (
+            llm.get(
+                "external_transmission_attempted",
+                False
+            )
+        ),
+        "Response Structure Validated": (
+            llm.get(
+                "response_validation_passed",
+                False
+            )
+        ),
+        "Scientific Accuracy Verified": (
+            llm.get(
+                "semantic_accuracy_verified",
+                False
+            )
+        ),
+        "Editorial Decision Modified": (
+            llm.get(
+                "editorial_decision_modified",
+                False
+            )
+        )
+    }
+
+    for label, value in safeguards.items():
+
+        lines.append(
+            f"{label}: "
+            + ("Yes" if value else "No")
+        )
+
+    lines.append("")
+    lines.append("=" * 65)
+    lines.append("EDITORIAL DISCLAIMER")
+    lines.append("=" * 65)
+
+    lines.append(
+        "This report contains automated scientific "
+        "screening observations and candidate findings."
+    )
+
+    lines.append(
+        "It does not establish scientific validity, "
+        "research misconduct, guideline compliance "
+        "or suitability for publication."
+    )
+
+    lines.append(
+        "AI-generated explanations may contain errors."
+    )
+
+    lines.append(
+        "Independent human editorial verification "
+        "is required."
+    )
+
+    lines.append(
+        "CONFIDENTIAL: This report may contain "
+        "unpublished manuscript evidence."
+    )
+
+    return "\n".join(lines)
+
+
+# ==========================================================
+# STRUCTURED JSON REPORT GENERATION
+# ==========================================================
+
+def build_structured_json_report(
+    uploaded_filename,
+    result,
+    analysis_settings=None,
+    manuscript_fingerprint=None
+):
+
+    if analysis_settings is None:
+
+        analysis_settings = {}
+
+    report = {
+        "metadata": {
+            "report_schema_version": "1.0",
+            "application_version": APP_VERSION,
+            "application_name": (
+                "AI Scientific Manuscript Checker"
+            ),
+            "exported_at_utc": (
+                datetime.now(
+                    timezone.utc
+                ).isoformat()
+            ),
+            "manuscript_filename": uploaded_filename,
+            "manuscript_sha256": (
+                manuscript_fingerprint
+            ),
+            "human_verification_required": True,
+            "confidentiality_notice": (
+                "This report may contain unpublished "
+                "manuscript evidence."
+            )
+        },
+
+        "analysis_configuration": {
+            "enable_semantic": (
+                analysis_settings.get(
+                    "enable_semantic",
+                    False
+                )
+            ),
+            "enable_rag": (
+                analysis_settings.get(
+                    "enable_rag",
+                    False
+                )
+            ),
+            "enable_llm": (
+                analysis_settings.get(
+                    "enable_llm",
+                    False
+                )
+            ),
+            "authorize_external_transmission": (
+                analysis_settings.get(
+                    "authorize_external_transmission",
+                    False
+                )
+            ),
+            "llm_model": (
+                analysis_settings.get(
+                    "llm_model"
+                )
+            )
+        },
+
+        "overall_screening": result.get(
+            "overall_decision",
+            {}
+        ),
+
+        "manuscript_report": result.get(
+            "manuscript_report",
+            {}
+        ),
+
+        "scientific_evidence": {
+            "ethics_screening": result.get(
+                "ethics_screening",
+                {}
+            ),
+            "trial_registration_screening": (
+                result.get(
+                    "trial_registration_screening",
+                    {}
+                )
+            ),
+            "statistical_report": result.get(
+                "statistical_report",
+                {}
+            ),
+            "sample_size_screening": result.get(
+                "sample_size_screening",
+                {}
+            ),
+            "reproducibility_report": result.get(
+                "reproducibility_report",
+                {}
+            )
+        },
+
+        "hybrid_ai_screening": {
+            "semantic_screening": result.get(
+                "semantic_screening",
+                {}
+            ),
+            "rag_screening": result.get(
+                "rag_screening",
+                {}
+            ),
+            "llm_screening": result.get(
+                "llm_screening",
+                {}
+            )
+        },
+
+        "limitations": [
+            (
+                "Automated screening does not "
+                "establish scientific validity."
+            ),
+            (
+                "Candidate discrepancies do not "
+                "establish research misconduct."
+            ),
+            (
+                "Retrieved guidelines do not "
+                "establish reporting compliance."
+            ),
+            (
+                "AI-generated explanations require "
+                "independent editorial verification."
+            )
+        ]
+    }
+
+    return json.dumps(
+        report,
+        indent=2,
+        ensure_ascii=False,
+        allow_nan=False
+    )
+
+
     
 def build_editorial_report(
     uploaded_filename,
@@ -3288,25 +3926,116 @@ if uploaded_file is not None:
             
             st.divider()
             
-            st.header("Download Editorial Report")
-            
-            editorial_report_text = build_editorial_report(
-                uploaded_file.name,
-                manuscript_report,
-                overall
+            st.header(
+                "Download Editorial Reports"
             )
-            
-            report_filename = (
-                os.path.splitext(uploaded_file.name)[0]
-                + "_editorial_report.txt"
+
+            st.caption(
+                "Export the completed manuscript "
+                "screening results for editorial "
+                "review or structured analysis."
             )
-            
-            st.download_button(
-                label="📄 Download Editorial Screening Report",
-                data=editorial_report_text,
-                file_name=report_filename,
-                mime="text/plain",
-                use_container_width=True
+
+            st.warning(
+                "Downloaded reports may contain "
+                "confidential manuscript evidence. "
+                "Store and share them only through "
+                "authorized channels."
+            )
+
+            base_filename = os.path.splitext(
+                uploaded_file.name
+            )[0]
+
+            export_col1, export_col2 = (
+                st.columns(2)
+            )
+
+            with export_col1:
+
+                st.subheader(
+                    "Editorial Text Report"
+                )
+
+                st.caption(
+                    "Human-readable scientific "
+                    "screening findings."
+                )
+
+                editorial_report_text = (
+                    build_enhanced_editorial_report(
+                        uploaded_file.name,
+                        result
+                    )
+                )
+
+                st.download_button(
+                    label="📄 Download TXT Report",
+                    data=editorial_report_text,
+                    file_name=(
+                        base_filename
+                        + "_editorial_report.txt"
+                    ),
+                    mime="text/plain",
+                    use_container_width=True,
+                    key="download_editorial_txt"
+                )
+
+            with export_col2:
+
+                st.subheader(
+                    "Structured JSON Report"
+                )
+
+                st.caption(
+                    "Machine-readable screening "
+                    "results and evidence."
+                )
+
+                try:
+
+                    structured_report = (
+                        build_structured_json_report(
+                            uploaded_filename=(
+                                uploaded_file.name
+                            ),
+                            result=result,
+                            analysis_settings=(
+                                st.session_state[
+                                    "analysis_settings"
+                                ]
+                            ),
+                            manuscript_fingerprint=(
+                                st.session_state[
+                                    "manuscript_fingerprint"
+                                ]
+                            )
+                        )
+                    )
+
+                    st.download_button(
+                        label="📦 Download JSON Report",
+                        data=structured_report,
+                        file_name=(
+                            base_filename
+                            + "_editorial_report.json"
+                        ),
+                        mime="application/json",
+                        use_container_width=True,
+                        key="download_editorial_json"
+                    )
+
+                except (TypeError, ValueError):
+
+                    st.warning(
+                        "The structured report could "
+                        "not be serialized."
+                    )
+
+            st.caption(
+                "Reports reflect the settings used "
+                "during the completed analysis, "
+                "not subsequently modified settings."
             )
             # ==================================================
             # TECHNICAL DETAILS
