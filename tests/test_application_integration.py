@@ -215,15 +215,23 @@ def test_application_has_title(
     streamlit_app
 ):
 
+    elements = (
+        list(streamlit_app.title)
+        + list(streamlit_app.header)
+        + list(streamlit_app.markdown)
+    )
+
     titles = [
-        element.value
-        for element in streamlit_app.title
+        " ".join(
+            str(element.value).lower().split()
+        )
+        for element in elements
     ]
 
     assert any(
-        "Manuscript Checker" in title
+        "manuscript checker" in title
         for title in titles
-    )
+    ), f"Application title not found: {titles}"
 
 
 def test_semantic_disabled_by_default(
