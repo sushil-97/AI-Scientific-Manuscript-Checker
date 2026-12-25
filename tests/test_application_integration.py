@@ -228,8 +228,13 @@ def test_application_has_title(
         for element in elements
     ]
 
+    expected_title = (
+        "ai scientific manuscript quality "
+        "& discrepancy checker"
+    )
+
     assert any(
-        "manuscript checker" in title
+        expected_title in title
         for title in titles
     ), f"Application title not found: {titles}"
 
