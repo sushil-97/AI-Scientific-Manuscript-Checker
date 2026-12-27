@@ -38,6 +38,10 @@ jobs:
         run: |
           python -m evaluation.benchmark_memory
 
+      - name: Run format benchmark
+        run: |
+          python -m evaluation.benchmark_formats
+
       - name: Upload benchmark report
         uses: actions/upload-artifact@v4
         with:
@@ -50,4 +54,11 @@ jobs:
         with:
           name: manuscript-memory-benchmark
           path: evaluation/reports/memory_benchmark.json
+          if-no-files-found: error
+
+      - name: Upload format benchmark report
+        uses: actions/upload-artifact@v4
+        with:
+          name: manuscript-format-benchmark
+          path: evaluation/reports/format_benchmark.json
           if-no-files-found: error
