@@ -25,9 +25,20 @@ jobs:
         run: |
           python -m evaluation.benchmark_retrieval
 
+      - name: Run retrieval threshold benchmark
+        run: |
+          python -m evaluation.benchmark_retrieval_thresholds
+
       - name: Upload retrieval benchmark report
         uses: actions/upload-artifact@v4
         with:
           name: rag-retrieval-benchmark
           path: evaluation/reports/retrieval_benchmark.json
+          if-no-files-found: error
+
+      - name: Upload retrieval threshold benchmark
+        uses: actions/upload-artifact@v4
+        with:
+          name: rag-threshold-benchmark
+          path: evaluation/reports/retrieval_threshold_benchmark.json
           if-no-files-found: error
