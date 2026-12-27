@@ -34,9 +34,20 @@ jobs:
         run: |
           python -m evaluation.benchmark_performance
 
+      - name: Run memory benchmark
+        run: |
+          python -m evaluation.benchmark_memory
+
       - name: Upload benchmark report
         uses: actions/upload-artifact@v4
         with:
           name: manuscript-performance-benchmark
           path: evaluation/reports/performance_benchmark.json
+          if-no-files-found: error
+          
+      - name: Upload memory benchmark report
+        uses: actions/upload-artifact@v4
+        with:
+          name: manuscript-memory-benchmark
+          path: evaluation/reports/memory_benchmark.json
           if-no-files-found: error
