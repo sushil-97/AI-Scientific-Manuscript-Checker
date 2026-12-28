@@ -1,7 +1,7 @@
 import os
 import json
 import re
-
+from llm_grounding import assess_llm_grounding
 from llm_engine import (
     DEFAULT_LLM_PROVIDER,
     DEFAULT_LLM_MAX_OUTPUT_TOKENS,
@@ -310,6 +310,8 @@ def generate_editorial_explanation(
     report.update({
         "external_transmission_attempted": False,
         "response_validation_passed": False,
+        "structural_validation_passed": False,
+        "grounding_assessment": None,
         "semantic_accuracy_verified": False,
         "prompt_version": None,
         "error_type": None
@@ -439,6 +441,33 @@ def generate_editorial_explanation(
             response.output_text,
             expected_finding_ids
         )
+        report["structural_validation_passed"] = True
+
+        source_findings = {
+            item["finding_id"]: item
+            for item in prompt["context"]["findings"]
+        }
+
+        grounding = assess_llm_grounding(
+            explanation,
+            source_findings,
+        )
+
+        report["grounding_assessment"] = grounding
+
+        if grounding["status"] == "REVIEW_REQUIRED":
+
+            report["status"] = "INVALID_RESPONSE"
+
+            report["error_type"] = "GroundingRiskDetected"
+
+            report["reason"] = (
+                "The generated explanation contains "
+                "potentially unsupported claims and "
+                "has been withheld."
+            )
+
+            return report
 
     except Exception as error:
 
