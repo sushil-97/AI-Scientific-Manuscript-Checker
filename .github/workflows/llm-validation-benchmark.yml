@@ -24,9 +24,20 @@ jobs:
         run: |
           python -m evaluation.benchmark_llm_validation
 
+      - name: Run held-out grounding benchmark
+        run: |
+          python -m evaluation.benchmark_llm_grounding
+
       - name: Upload LLM validation report
         uses: actions/upload-artifact@v4
         with:
           name: llm-validation-benchmark
           path: evaluation/reports/llm_validation_benchmark.json
+          if-no-files-found: error
+          
+      - name: Upload grounding benchmark report
+        uses: actions/upload-artifact@v4
+        with:
+          name: llm-grounding-benchmark
+          path: evaluation/reports/llm_grounding_benchmark.json
           if-no-files-found: error
