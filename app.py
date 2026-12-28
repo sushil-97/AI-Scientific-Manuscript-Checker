@@ -6,6 +6,7 @@ import json
 from datetime import datetime, timezone
 from manuscript_checker import analyze_manuscript
 from llm_provider import resolve_llm_model
+
 APP_VERSION = "1.0"
 
 
