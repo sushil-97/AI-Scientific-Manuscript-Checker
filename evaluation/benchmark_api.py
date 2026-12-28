@@ -225,12 +225,12 @@ def main():
         "results": results,
     }
 
-report_path = Path(
-    os.environ.get(
-        "API_BENCHMARK_REPORT_PATH",
-        "evaluation/reports/api_benchmark.json",
+    report_path = Path(
+        os.environ.get(
+            "API_BENCHMARK_REPORT_PATH",
+            "evaluation/reports/api_benchmark.json",
+        )
     )
-)
 
     report_path.parent.mkdir(
         parents=True,
