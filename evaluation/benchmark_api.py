@@ -219,13 +219,18 @@ def main():
         "python_version": platform.python_version(),
         "platform": platform.platform(),
         "visible_cpu_count": os.cpu_count(),
-        "server_workers": 1,
+        "server_workers": int(
+            os.environ.get("API_BENCHMARK_WORKERS", "1")
+        ),
         "results": results,
     }
 
-    report_path = Path(
-        "evaluation/reports/api_benchmark.json"
+report_path = Path(
+    os.environ.get(
+        "API_BENCHMARK_REPORT_PATH",
+        "evaluation/reports/api_benchmark.json",
     )
+)
 
     report_path.parent.mkdir(
         parents=True,
