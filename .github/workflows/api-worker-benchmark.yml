@@ -1,0 +1,100 @@
+name: REST API Worker Scaling Benchmark
+
+on:
+  workflow_dispatch:
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Benchmark worker configurations
+        shell: bash
+        run: |
+          API_PID=""
+
+          cleanup() {
+            if [[ -n "$API_PID" ]]; then
+              kill "$API_PID" 2>/dev/null || true
+              wait "$API_PID" 2>/dev/null || true
+              API_PID=""
+            fi
+          }
+
+          trap cleanup EXIT
+
+          for WORKERS in 1 2; do
+
+            echo "========================================"
+            echo "SERVER WORKERS: $WORKERS"
+            echo "========================================"
+
+            LOG="$RUNNER_TEMP/api-workers-$WORKERS.log"
+
+            python -m uvicorn api:app \
+              --host 127.0.0.1 \
+              --port 8000 \
+              --workers "$WORKERS" \
+              --no-access-log \
+              > "$LOG" 2>&1 &
+
+            API_PID=$!
+
+            READY=0
+
+            for ATTEMPT in $(seq 1 90); do
+
+              STARTED=$(grep -c \
+                "Application startup complete" \
+                "$LOG" || true)
+
+              if [[ "$STARTED" -ge "$WORKERS" ]]; then
+                READY=1
+                break
+              fi
+
+              if ! kill -0 "$API_PID" 2>/dev/null; then
+                break
+              fi
+
+              sleep 1
+
+            done
+
+            if [[ "$READY" -ne 1 ]]; then
+              tail -n 100 "$LOG"
+              exit 1
+            fi
+
+            if ! API_BENCHMARK_WORKERS="$WORKERS" \
+              API_BENCHMARK_REPORT_PATH="evaluation/reports/api_workers_${WORKERS}.json" \
+              python -m evaluation.benchmark_api; then
+
+              tail -n 100 "$LOG"
+              exit 1
+
+            fi
+
+            cleanup
+
+          done
+
+      - name: Upload worker benchmark reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-worker-scaling-benchmark
+          path: evaluation/reports/api_workers_*.json
+          if-no-files-found: error
