@@ -35,9 +35,12 @@ AUTOMATIC_DECISION_PATTERN = re.compile(
 
 
 DATA_AVAILABILITY_PATTERN = re.compile(
-    r"\b(?:dataset|data)\s+"
+    r"(?:^|[.!?;\n]\s*|\bbut\s+|\bhowever,\s*)"
+    r"\s*(?:the\s+)?"
+    r"(?:(?:complete|underlying|raw|study)\s+)*"
+    r"(?:dataset|data)\s+"
     r"(?:was|were|is|are|has been|have been)\s+"
-    r"(?:deposited|uploaded|published|shared|publicly available)",
+    r"(?:deposited|uploaded|published|shared|publicly available)\b",
     re.IGNORECASE,
 )
 
