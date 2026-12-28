@@ -289,3 +289,80 @@ All findings require human editorial verification and must
 not be interpreted as definitive publication decisions,
 proof of research misconduct, or substitutes for scientific
 peer review.
+
+## Version 1.1 Engineering Enhancements
+
+Version 1.1 introduces quantitative performance
+evaluation, REST API engineering, concurrent workload
+optimization and enhanced LLM response safeguards.
+
+### Measured Engineering Performance
+
+| Metric | Result |
+|---|---|
+| 9,992-word TXT processing | 730 ms |
+| 9,992-word DOCX processing | 758 ms |
+| 9,992-word PDF processing | 767 ms |
+| Median peak process memory (TXT) | 301.27 MiB |
+| Initial RAG Recall@3 | 89.29% |
+| Held-out RAG Recall@3 | 87.50% |
+| API throughput improvement at two clients | 3.02x |
+| API mean latency reduction at two clients | 66.9% |
+| Vector search agreement with FAISS | 100% |
+
+Results were obtained using controlled synthetic
+benchmarks on GitHub Actions runners.
+
+For detailed methodology, results and limitations,
+see the [Engineering Benchmark Report](docs/ENGINEERING_BENCHMARKS.md).
+
+### REST API
+
+The project provides a FastAPI backend alongside
+the existing Streamlit interface.
+
+Supported endpoints:
+
+- GET /health
+- POST /v1/analyze
+- POST /v1/analyze/file
+- GET /docs
+
+Run the API locally:
+
+    python -m uvicorn api:app --host 127.0.0.1 --port 8000 --workers 2
+
+Interactive API documentation:
+
+http://127.0.0.1:8000/docs
+
+### Dockerized API Deployment
+
+    docker compose -f docker-compose.api.yml up --build -d
+
+Stop the API container:
+
+    docker compose -f docker-compose.api.yml down
+
+### Live Streamlit Demo
+
+https://sushil-97-ai-scientific-manuscript-checker-app-ncebc0.streamlit.app/
+
+The FastAPI backend supports local and containerized
+deployment. The Streamlit demo is a separate interface.
+
+### Responsible AI and LLM Evaluation
+
+Optional LLM explanations include structured response
+validation, deterministic grounding risk detection
+and mandatory human editorial verification.
+
+The grounding safeguards detected 50% of unsupported
+claims on the held-out simulated response dataset.
+They do not guarantee factual correctness.
+
+The core manuscript analysis pipeline does not require
+a paid LLM API.
+
+Confidential manuscripts must only be processed in
+authorized deployment environments.
