@@ -1,0 +1,48 @@
+name: REST API Performance Benchmark
+
+on:
+  workflow_dispatch:
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run API performance benchmark
+        shell: bash
+        run: |
+          python -m uvicorn api:app \
+            --host 127.0.0.1 \
+            --port 8000 \
+            --workers 1 \
+            --no-access-log \
+            > "$RUNNER_TEMP/manuscript-api.log" 2>&1 &
+
+          API_PID=$!
+
+          trap 'kill "$API_PID" 2>/dev/null || true' EXIT
+
+          if ! python -m evaluation.benchmark_api; then
+            tail -n 100 "$RUNNER_TEMP/manuscript-api.log"
+            exit 1
+          fi
+
+      - name: Upload API benchmark report
+        uses: actions/upload-artifact@v4
+        with:
+          name: manuscript-api-benchmark
+          path: evaluation/reports/api_benchmark.json
+          if-no-files-found: error
