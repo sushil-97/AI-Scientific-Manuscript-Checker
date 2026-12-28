@@ -193,7 +193,7 @@ def main():
 
     report = {
         "benchmark_version": "1.0",
-        "application_version": "1.0.0",
+        "application_version": "1.1.0",
         "timestamp_utc": datetime.now(
             timezone.utc
         ).isoformat(),
