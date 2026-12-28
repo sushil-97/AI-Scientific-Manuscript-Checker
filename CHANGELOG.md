@@ -5,7 +5,7 @@ All notable changes to the AI Scientific Manuscript Quality
 
 # Changelog
 
-## [1.1.0] - Unreleased
+## [1.1.0] - 2026-12-28
 
 ### Added
 
