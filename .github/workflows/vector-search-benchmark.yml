@@ -1,0 +1,38 @@
+name: FAISS Vector Search Benchmark
+
+on:
+  workflow_dispatch:
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+
+    env:
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install benchmark dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install "faiss-cpu>=1.9,<2"
+
+      - name: Run vector search benchmark
+        run: |
+          python -m evaluation.benchmark_vector_search
+
+      - name: Upload vector search benchmark report
+        uses: actions/upload-artifact@v4
+        with:
+          name: vector-search-benchmark
+          path: evaluation/reports/vector_search_benchmark.json
+          if-no-files-found: error
