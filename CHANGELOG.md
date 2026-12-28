@@ -3,6 +3,59 @@
 All notable changes to the AI Scientific Manuscript Quality
 & Discrepancy Checker will be documented in this file.
 
+# Changelog
+
+## [1.1.0] - Unreleased
+
+### Added
+
+- Manuscript processing latency benchmarks.
+- Process-level memory utilization benchmarks.
+- PDF, DOCX and TXT performance benchmarks.
+- Quantitative RAG retrieval evaluation.
+- Similarity threshold sensitivity analysis.
+- Held-out retrieval validation.
+- FastAPI REST backend.
+- Pydantic request and response validation.
+- Multi-format manuscript file upload endpoints.
+- API concurrency and throughput benchmarks.
+- Multi-process worker scaling evaluation.
+- Separate Docker Compose API deployment.
+- Automated API deployment validation.
+- FAISS vector search evaluation.
+- LLM structural response evaluation.
+- Deterministic LLM grounding safeguards.
+- Held-out grounding risk evaluation.
+- Consolidated engineering benchmark documentation.
+
+### Improved
+
+- Concurrent API throughput through two-worker
+  deployment configuration.
+- CI/CD efficiency through automatic cancellation
+  of superseded validation runs.
+- LLM handling of uncertainty in data availability
+  explanations.
+- Automated regression and integration testing.
+
+### Engineering Decisions
+
+- Retained the existing RAG similarity threshold
+  following held-out evaluation.
+- Retained the existing production retriever after
+  comparing NumPy and FAISS.
+- Kept external LLM processing optional.
+- Preserved mandatory human editorial verification.
+
+### Known Limitations
+
+- Performance results are based on synthetic workloads.
+- Guideline retrieval coverage remains limited.
+- LLM grounding safeguards cannot detect every
+  unsupported claim.
+- Public API deployment requires additional security
+  and access controls.
+
 ## [1.0.0] - 2026-12-25
 
 ### Added
