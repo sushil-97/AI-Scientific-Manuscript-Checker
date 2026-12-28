@@ -1,0 +1,69 @@
+name: FastAPI Docker Deployment Validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  deployment-validation:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build and start API container
+        run: |
+          docker compose -f docker-compose.api.yml \
+            up --build -d --wait --wait-timeout 180
+
+      - name: Validate API health endpoint
+        run: |
+          curl --fail --silent --show-error \
+            http://127.0.0.1:8000/health
+
+      - name: Validate OpenAPI documentation
+        run: |
+          curl --fail --silent --show-error \
+            http://127.0.0.1:8000/openapi.json \
+            > /tmp/openapi.json
+
+          python3 -c "
+          import json
+          with open('/tmp/openapi.json') as file:
+              schema = json.load(file)
+          assert '/v1/analyze' in schema['paths']
+          assert '/v1/analyze/file' in schema['paths']
+          print('API endpoints validated successfully')
+          "
+
+      - name: Validate manuscript analysis
+        run: |
+          curl --fail --silent --show-error \
+            -X POST \
+            http://127.0.0.1:8000/v1/analyze \
+            -H "Content-Type: application/json" \
+            -d '{"text":"Methods\nA total of 100 participants were included.\nResults\nAll 100 participants completed the study."}' \
+            > /tmp/api-analysis.json
+
+          python3 -c "
+          import json
+          with open('/tmp/api-analysis.json') as file:
+              result = json.load(file)
+          assert result['status'] == 'completed'
+          assert 'overall_decision' in result
+          assert 'manuscript_report' in result
+          print('Containerized manuscript analysis passed')
+          "
+
+      - name: Show container logs on failure
+        if: failure()
+        run: |
+          docker compose -f docker-compose.api.yml logs
+
+      - name: Stop API container
+        if: always()
+        run: |
+          docker compose -f docker-compose.api.yml down
