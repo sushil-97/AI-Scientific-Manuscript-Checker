@@ -3,6 +3,9 @@ name: LLM Response Validation Benchmark
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   benchmark:
     runs-on: ubuntu-latest
@@ -10,6 +13,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -34,7 +39,7 @@ jobs:
           name: llm-validation-benchmark
           path: evaluation/reports/llm_validation_benchmark.json
           if-no-files-found: error
-          
+
       - name: Upload grounding benchmark report
         uses: actions/upload-artifact@v4
         with:
